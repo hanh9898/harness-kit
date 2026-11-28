@@ -41,7 +41,7 @@ def devin_project(tmp_path):
     shutil.copytree(PREPARE_EXAMPLE, checkout / "examples" / PREPARE_EXAMPLE.name)
     shutil.copytree(ROOT / ".claude-plugin", checkout / ".claude-plugin")
     shutil.copy2(ROOT / "package.json", checkout)
-    shutil.copytree(KIT, checkout / "kit", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(KIT, checkout / "kit", symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
 
     def git(*args):
         return subprocess.run(
