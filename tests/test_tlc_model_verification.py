@@ -88,6 +88,39 @@ def test_find_java_resolves_relative_environment_path(tmp_path, monkeypatch):
     assert 'version "17.0.1"' in result.stdout
 
 
+def test_find_java_preserves_symlink_parent_components(tmp_path, monkeypatch):
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    target = tmp_path / "target-jdk"
+    (target / "nested").mkdir(parents=True)
+    (checkout / "jdk").symlink_to(target / "nested", target_is_directory=True)
+
+    java = target / "bin" / "java"
+    java.parent.mkdir()
+    java.write_text('#!/bin/sh\nprintf \'openjdk version "17.0.1"\\n\'\n', encoding="utf-8")
+    java.chmod(0o755)
+    decoy = checkout / "bin" / "java"
+    decoy.parent.mkdir()
+    decoy.write_text('#!/bin/sh\nprintf \'openjdk version "18.0.1"\\n\'\n', encoding="utf-8")
+    decoy.chmod(0o755)
+
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(checkout)
+    monkeypatch.setenv("JAVA", "./jdk/../bin/java")
+
+    resolved_java = check_tlc.find_java()
+    result = subprocess.run([resolved_java, "-version"], cwd=elsewhere, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    assert Path(resolved_java).is_absolute()
+    assert Path(resolved_java).parts[-4:] == ("jdk", "..", "bin", "java")
+    assert result.returncode == 0
+    assert 'version "17.0.1"' in result.stdout
+
+    monkeypatch.setenv("JAVA", str(java))
+    assert check_tlc.find_java() == str(java)
+
+
 def test_verify_jar_rejects_unpinned_bytes(tmp_path):
     jar = tmp_path / "wrong.jar"
     jar.write_bytes(b"not the pinned TLC jar")
