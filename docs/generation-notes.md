@@ -62,6 +62,10 @@ The [Bot role templates](../kit/README.md#bot-role-templates) add 21 roles
 and a shared portable contract to group C, bringing the catalog to 191
 pieces. They are not part of the historical seeds or reports.
 
+`reusable-resource-library` adds the reusable-resource lifecycle entry after
+generation, bringing the catalog to 192 pieces. Its source is the maintained
+Library contract and specification issues, not the historical seeds.
+
 ## B8 documentation
 
 The four README guides describe the shipped catalog and existing fixtures.
