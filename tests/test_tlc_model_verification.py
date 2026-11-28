@@ -67,8 +67,13 @@ def test_parallel_cases_get_isolated_java_temp_directories(tmp_path):
 def test_find_java_resolves_relative_environment_path(tmp_path, monkeypatch):
     executable = tmp_path / "jdk" / "bin" / "java"
     executable.parent.mkdir(parents=True)
-    executable.write_text('#!/bin/sh\nprintf \'openjdk version "17.0.1"\\n\'\n', encoding="utf-8")
-    executable.chmod(0o755)
+    shim = executable.parent / "java-shim"
+    shim.write_text(
+        '#!/bin/sh\ncase "$0" in */java) printf \'openjdk version "17.0.1"\\n\' ;; *) exit 9 ;; esac\n',
+        encoding="utf-8",
+    )
+    shim.chmod(0o755)
+    executable.symlink_to(shim)
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     monkeypatch.chdir(tmp_path)
@@ -78,6 +83,7 @@ def test_find_java_resolves_relative_environment_path(tmp_path, monkeypatch):
     result = subprocess.run([java, "-version"], cwd=elsewhere, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
     assert Path(java).is_absolute()
+    assert Path(java).name == "java"
     assert result.returncode == 0
     assert 'version "17.0.1"' in result.stdout
 
