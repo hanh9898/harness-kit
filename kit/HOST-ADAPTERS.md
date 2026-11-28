@@ -84,82 +84,24 @@ route off.
 
 ## Devin project links
 
-Use a clean, complete checkout. A copied skill directory cannot find
-`kit/scripts/library` from its real path. Save the shell block below and
-run it with `sh <script> inspect`, using absolute `KIT` and `PROJECT` paths
-and the approved full `KIT_COMMIT`. Keep the consumer outside the checkout.
-Inspect makes no project writes, checks every destination and runs the pinned
-helper without writing bytecode. Any preflight rejection exits 2.
-
-Run `sh <script> apply` with the same inputs only after a live project link
-grant. Serialize changes to the approved paths through preflight, Apply and
-readback. If another writer cannot be excluded, stop; if a write's outcome is
-uncertain, reconcile the original paths before retry. Do not delete partial
-links, replace conflicts, register globally or commit absolute links.
+Use a clean, complete checkout pinned to a reviewed commit. Linking preserves
+the adjacent `kit/` that a copied skill directory cannot find.
 
 ```sh
-blocked() { printf 'Blocked: %s\n' "$*" >&2; exit 2; }
-case "${1:-}" in inspect|apply) phase=$1;; *) blocked 'choose inspect or apply';; esac
-case "${KIT:-}" in /*) ;; *) blocked 'KIT must be an absolute checkout path';; esac
-case "${PROJECT:-}" in /*) ;; *) blocked 'PROJECT must be an absolute project path';; esac
-for tool in git realpath mkdir ln python3; do
-  command -v "$tool" >/dev/null || blocked "required executable not found: $tool"
-done
-test -d "$PROJECT" || blocked "project not found: $PROJECT"
-kit_root=$(realpath "$KIT") || blocked "cannot resolve checkout: $KIT"
-project_root=$(realpath "$PROJECT") || blocked "cannot resolve project: $PROJECT"
-case "$project_root" in
-  "$kit_root"|"$kit_root"/*) blocked "PROJECT must be outside the pinned kit checkout: $project_root";;
-esac
-top=$(git -C "$kit_root" rev-parse --show-toplevel) || blocked "cannot read checkout: $kit_root"
-test "$top" = "$kit_root" || blocked "KIT must be the checkout root: $kit_root"
-head=$(git -C "$kit_root" rev-parse --verify HEAD) || blocked "cannot read checkout: $kit_root"
-test "$head" = "${KIT_COMMIT:-}" || blocked "checkout is not at the approved commit: $kit_root"
-state=$(git --no-optional-locks -C "$kit_root" status --porcelain --untracked-files=normal) ||
-  blocked "cannot inspect checkout: $kit_root"
-test -z "$state" || blocked "checkout is not clean: $kit_root"
-helper="$kit_root/kit/scripts/library"
-test -x "$helper" || blocked "Library helper is missing or not executable: $helper"
-
-skills="$project_root/.devin/skills"
-for dir in "$project_root/.devin" "$skills"; do
-  if [ -L "$dir" ] || { [ -e "$dir" ] && [ ! -d "$dir" ]; }; then
-    blocked "not a project-local directory: $dir"
-  fi
-done
-set -- harness-setup harness-evolve harness-implement harness-library
-missing=
-for id; do
-  src="$kit_root/skills/harness/$id"
-  dst="$skills/$id"
-  test -r "$src/SKILL.md" || blocked "cannot read the pinned $id/SKILL.md"
-  expected=$(realpath "$src") || blocked "cannot resolve $src"
-  test "$expected" = "$src" || blocked "source is not at its pinned location: $src"
-  if [ -e "$dst" ] || [ -L "$dst" ]; then
-    test -L "$dst" && actual=$(realpath "$dst") && test "$actual" = "$expected" ||
-      blocked "existing entry does not resolve to $src: $dst"
-  else
-    missing="$missing $id"
-  fi
-done
-PYTHONDONTWRITEBYTECODE=1 "$helper" --help >/dev/null ||
-  blocked "cannot run the pinned Library helper with python3: $kit_root"
-if [ "$phase" = inspect ]; then
-  printf 'Ready for link grant: %s at %s; missing:%s\n' "$project_root" "$head" "$missing"
-  exit 0
-fi
-if [ -n "$missing" ]; then
-  mkdir -p "$skills" || blocked "cannot create $skills"
-  for id in $missing; do
-    ln -s "$kit_root/skills/harness/$id" "$skills/" ||
-      blocked "link outcome needs reconciliation: $skills/$id"
-  done
-fi
-actual=$(realpath "$skills/harness-library") || blocked "cannot resolve the linked Library skill"
-test "$actual" = "$kit_root/skills/harness/harness-library" || blocked "Library link changed: $actual"
-PYTHONDONTWRITEBYTECODE=1 "$actual/../../../kit/scripts/library" --help ||
-  blocked "cannot run the linked Library helper: $actual"
+python3 -IB "$KIT/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT"
 ```
+
+Set `KIT` to the checkout path, `PROJECT` to an existing project outside
+that checkout, and `KIT_COMMIT` to the full reviewed commit. The command
+previews missing project-local links and runs the pinned Library helper
+without writing to the project. A blocked install exits 2.
+
+Rerun with `--apply` only after the project owner approves those links.
+Serialize changes to these paths through inspection, apply, and readback.
+If another writer cannot be excluded, stop. For a partial or uncertain
+result, inspect the same project again before retrying. The installer accepts
+existing correct links and refuses conflicts instead of replacing them. Do
+not register globally or commit absolute links.
 
 Then invoke `skill_invoke({"skill":"harness-setup"})` and each of the other
 three exact IDs in the intended Devin project and caller. Check the returned

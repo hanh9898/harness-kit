@@ -27,10 +27,20 @@ Choose one route per host. None of these routes is native-qualified by B8.
 
 ### Devin: project-local links
 
-Use [Devin project links](kit/HOST-ADAPTERS.md#devin-project-links). Run the
-read-only inspection first. Apply the links only after the project owner
-approves the change. Check exact-ID invocation and Source in that project.
-A list of skills does not prove which copy Devin loaded.
+With Git and Python 3, set `KIT` to the complete checkout, `KIT_COMMIT` to
+the full reviewed commit, and `PROJECT` to the consuming project. For a
+first trial, choose a separate disposable project. Preview the install:
+
+```sh
+python3 -IB "$KIT/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT"
+```
+
+After the project owner approves the listed links, rerun with `--apply`.
+This links only the four default Harness skills. It does not install upstream
+or optional Bot skills, configure a Bot or tracker, or grant any effects.
+Open a Devin session for the consuming project, invoke `harness-setup` by exact
+ID, and verify its Source. See [Devin project links](kit/HOST-ADAPTERS.md#devin-project-links)
+for verification and conflicts.
 
 <a id="codex--plugin"></a>
 
