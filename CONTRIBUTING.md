@@ -1,8 +1,9 @@
 # Contributing
 
-Run checks from the repository root with Python 3.10 or newer and `pytest`; if
-pytest is not installed in your environment, install it with
-`python3 -m pip install pytest`. There is no build step.
+Run checks from the repository root with Python 3.10 or newer. Install pytest
+and the pinned Markdown parser dependencies with
+`python3 -m pip install pytest -r requirements-markdown-links.txt`. There is no
+build step.
 
 ## Local checks
 
