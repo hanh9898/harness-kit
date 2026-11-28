@@ -77,6 +77,7 @@ def library_search(store, query):
     "save draft",
     "personal resource",
     "origin comparison",
+    "compare origin updates",
     "origin update",
     "disable supplied resource",
     "restore supplied resource",
