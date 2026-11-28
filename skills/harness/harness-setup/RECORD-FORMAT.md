@@ -135,8 +135,11 @@ exact Harness tree `path`, `status` (`settled`, `deferred` or
 `not-applicable`), `decision_ref`, `confirmation_ref` and `checkpoint_ref`.
 A deferral also has `deferral_ref` and `revisit_ref`. The checker requires all
 seven main branches and verifies that the referenced confirmation explicitly
-covers each branch path. Child branches are required only when applicable and
-cannot be settled under an unsettled parent.
+covers each branch path. Each child of a settled parent needs its own outcome,
+even if it is `not-applicable`. For an exclusion, point `decision_ref` to the
+confirmed scope decision that explains why the child does not apply. Children
+of a deferred or not-applicable parent may be omitted unless a confirmation
+lists them. A child cannot be settled under an unsettled parent.
 
 Embed handoffs under `handoffs` by operation. `prepare` requires
 `handoffs.prepare`. `verified` requires `prepare`, `publish`, `execute` and

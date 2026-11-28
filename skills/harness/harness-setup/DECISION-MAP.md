@@ -79,8 +79,10 @@ scope and dependency order if needed; do not use a fixed token threshold.
 Record readiness and remaining blockers by scope and decision version; redo
 the affected check on a change. Readiness permits preparation, not publication
 or effect. Before reporting it, validate a `design-ready` transition record
-with every applicable branch outcome, branch-specific confirmation and branch
-checkpoint. Missing or invalid input means no `DesignReady` claim.
+with the [required branch outcomes](RECORD-FORMAT.md#setup-transition-records),
+branch-specific confirmations and checkpoints. Reopen the records that
+justify exclusions and deferrals. Missing or invalid input means no
+`DesignReady` claim.
 
 Before closing or handing off, verify actual evidence from the record with
 receiving-session access. Use full tracker URLs or paths relative to a named

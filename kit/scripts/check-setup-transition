@@ -162,15 +162,18 @@ def validate_branch_outcomes(record, confirmations, errors):
         if branch not in by_path:
             errors.append(f"missing branch outcome for {branch}")
 
-    covered_children = set().union(*confirmations.values(), set()) if confirmations else set()
-    for child in sorted(covered_children & set(CHILD_PARENTS)):
-        if child not in by_path:
-            errors.append(f"missing branch outcome for confirmed child branch {child}")
-
+    covered_paths = set().union(*confirmations.values())
     for child, parent in CHILD_PARENTS.items():
         child_outcome = by_path.get(child)
         parent_outcome = by_path.get(parent)
         if child_outcome is None:
+            if child in covered_paths:
+                errors.append(f"missing branch outcome for confirmed child branch {child}")
+            elif parent_outcome is not None and parent_outcome["status"] == "settled":
+                errors.append(
+                    f"missing branch outcome for {child} under settled parent {parent}; "
+                    "record not-applicable if out of scope"
+                )
             continue
         if parent_outcome is None:
             errors.append(f"{child} has no parent outcome {parent}")
