@@ -51,25 +51,31 @@ procedure; do not install, register or edit configuration as a diagnostic.
 [host installation routes](../README.md#install-for-your-harness), and
 [Setup activation](../skills/harness/harness-setup/ACTIVATION.md).
 
-## The shared helper path is missing or points at another checkout
+## The loaded skill's shared helper is missing or mismatched
 
-**Symptom:** A skill is found, but its adjacent `kit/` helper is absent,
-stale, or resolves outside the reviewed checkout.
+**Symptom:** A skill is found, but its shared `kit/` helper is absent from the
+complete installation, resolves outside it, is stale, or does not match the
+reviewed helper.
 
 **Read-only checks**
 
 - Verify the exact source the host loads. For Codex, this can be the installed
-  plugin cache; inspect that copy and compare it with the reviewed checkout
-  rather than assuming the cache itself is a Git checkout.
+  plugin cache; inspect that copy and compare the loaded skill and references
+  with the reviewed checkout rather than assuming the cache itself is a Git
+  checkout.
 - From that loaded source's `harness-library` directory, check that the
   documented relative path `../../../kit/scripts/library` resolves within the
-  same complete installation and matches the helper in the reviewed checkout.
+  same complete installation and that the helper matches the reviewed
+  checkout.
   The host source-verification procedure has a `--help` probe that does not
   open a store.
 
-**Fix or stop:** Do not invoke the skill with a missing, stale or foreign
-helper. Have the authorized host owner restore the complete pinned route, then
-verify its source again; do not copy, relink or replace helpers as a diagnostic.
+**Fix or stop:** Do not invoke the skill while its helper is missing, stale,
+outside the complete loaded installation, or mismatched with the reviewed
+helper. Have the authorized host owner restore or update the approved
+installation so its loaded skill and helper match the reviewed checkout, then
+verify the actual source again. Do not copy, relink or replace helpers as a
+diagnostic.
 
 **Owners:** [Verify the installed source](../kit/HOST-ADAPTERS.md#verify-the-installed-source)
 and the [complete-checkout installation guidance](../README.md#install-for-your-harness).
