@@ -244,7 +244,8 @@ def test_callers_link_canonical_gate(source, destination, anchor):
     (EVOLVE / "CHECK-STEP.md", "Receive an implementation result", "Accept [`result`]"),
 ], ids=("setup", "evolve"))
 def test_pre_send_blocker_is_handled_before_verification(receiver, heading, post_send):
-    _, section, body = read(receiver).partition(f"\n## {heading}\n")
+    prose, _ = split_markdown(read(receiver))
+    _, section, body = prose.partition(f"\n## {heading}\n")
     assert section
     pre_send, result_path, _ = " ".join(body.split("\n## ", 1)[0].split()).partition(post_send)
     assert "[in-session `Blocked` response](../harness-implement/WORK.md#execution-result)" in pre_send
