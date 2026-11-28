@@ -1,0 +1,11 @@
+{
+  "format_version": 1,
+  "source_archive_sha256": "0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9",
+  "files": {
+    "tlc/HarnessV1.tla": "1c959af5caf4bc005e639011c1508eecf0da09be35d51ca471c9d4d799d8ced8",
+    "tlc/HarnessV1.cfg": "720477e5f37ef9f716d1059b634a2c9cc44dfc73d770522fac09f0725d365464",
+    "tlc/Bot.cfg": "89488bb4b448f20b9ca3c076e58b3b767ca5124073ef59352be566d2de65cbe8",
+    "tlc/Proposal.cfg": "551152ff366703d16255972f486931f4867bcac73ab21c0942fea3c2452ee6e0",
+    "tlc/results.tsv": "1d69373c4e311a2cb90fdb49b9cba17636757abacb2941be2ff13bde18fbd8b8"
+  }
+}
