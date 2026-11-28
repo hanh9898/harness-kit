@@ -93,6 +93,8 @@ Agree on the timeout and stop conditions before starting.
    target, read-only test scope, and design revision. Verify the test tool
    route for the caller without granting data access yet. Obtain H19 for
    the exact Bot, owner, workspace, binding, expected revision, and config.
+   Pass the [host-managed Bot preflight](../../skills/harness/harness-setup/ENVIRONMENT.md#host-managed-bot-configuration)
+   for that binding, revision and grant. The consuming project is not the target.
    Have the authorized operator apply only that configuration through the
    verified host route, such as **General / Instructions**, and record its
    receipt. Do not grant read access, write memory, or send work in this

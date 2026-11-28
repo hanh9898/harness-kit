@@ -2,7 +2,7 @@
 """Read-only Setup target preflight.
 
 The report separates facts, review signals and blockers. It never writes to the
-target or treats a deployment-shaped checkout as proof of deployment.
+target or resolves references to host-managed Bot evidence or grants.
 """
 
 import argparse
@@ -199,30 +199,20 @@ def parse_effects(values):
     return effects, blockers
 
 
-def build_report(args):
+def inspect_local_target(args, report):
     target = Path(args.target).expanduser()
     try:
         resolved = target.resolve(strict=True)
     except OSError:
         resolved = target.absolute()
 
-    report = {
-        "version": 1,
-        "ready": False,
-        "mode": args.mode,
-        "target": str(resolved),
-        "facts": {},
-        "signals": [],
-        "blockers": [],
-        "effects": [],
-    }
-
+    report["target"] = str(resolved)
     if not target.is_dir():
         report["blockers"].append({
             "id": "target-missing",
             "next": "choose an existing target directory before setup",
         })
-        return report
+        return False
 
     facts, signals = git_facts(resolved)
     report["facts"].update(facts)
@@ -232,6 +222,70 @@ def build_report(args):
     report["facts"].update(deploy_facts)
     report["signals"].extend(deploy_signals)
     report["signals"].extend(scan_external_writers(writer_path_spellings(target, resolved)))
+    return True
+
+
+def check_host_bot(args, report):
+    report["target_kind"] = "host-managed-bot"
+    report["signals"].append({
+        "id": "host-evidence-refs-only",
+        "detail": "this check cannot verify Bot evidence or grants; reopen them at the authoritative host before any effect",
+    })
+    blockers = report["blockers"]
+    if not printable_reference(args.bot_target):
+        blockers.append({"id": "bot-target-invalid", "next": "name the host-managed Bot target"})
+
+    names = [effect["name"] for effect in report["effects"]]
+    if names and names != ["configure-bot"]:
+        blockers.append({
+            "id": "unsupported-bot-effect",
+            "next": "use this route only for one configure-bot effect; check other effects separately",
+        })
+
+    if args.mode != "apply":
+        return
+    for value, blocker, action in (
+        (args.target_role_evidence, "target-role-unverified", "verify the exact Bot identity, binding and scope on the host"),
+        (args.bot_config_evidence, "bot-config-unverified", "read the Bot's effective configuration and expected revision on the host"),
+        (args.writer_evidence, "external-writer-unverified", "verify the authorized native writer and guard against concurrent changes"),
+    ):
+        if not printable_reference(value):
+            blockers.append({"id": blocker, "next": action})
+
+
+def check_local_apply(args, report):
+    if args.mode != "apply":
+        return
+
+    signal_ids = {signal["id"] for signal in report["signals"]}
+    target_role_signals = {"detached-head", "no-git-remote", "shallow-or-single-commit", "deployment-indicator"}
+    if signal_ids & target_role_signals and not args.target_role_evidence:
+        report["blockers"].append({
+            "id": "target-role-unverified",
+            "next": "record evidence that the target is the intended writable work location, not an export or deploy copy",
+        })
+
+    if "external-writer-candidate" in signal_ids and not args.writer_evidence:
+        report["blockers"].append({
+            "id": "external-writer-unverified",
+            "next": "record evidence that no cron, scheduler, CI or deploy task can overwrite the target during setup",
+        })
+
+
+def build_report(args):
+    report = {
+        "version": 1,
+        "ready": False,
+        "mode": args.mode,
+        "target": args.bot_target,
+        "facts": {},
+        "signals": [],
+        "blockers": [],
+        "effects": [],
+    }
+
+    if args.bot_target is None and not inspect_local_target(args, report):
+        return report
 
     effects, effect_blockers = parse_effects(args.effect)
     report["effects"] = effects
@@ -254,20 +308,10 @@ def build_report(args):
             "next": "install or select the tool through a separately approved project-scoped route; Setup must not install machine-wide",
         })
 
-    target_role_signals = {"detached-head", "no-git-remote", "shallow-or-single-commit", "deployment-indicator"}
-    if args.mode == "apply" and any(signal["id"] in target_role_signals for signal in report["signals"]):
-        if not args.target_role_evidence:
-            report["blockers"].append({
-                "id": "target-role-unverified",
-                "next": "record evidence that the target is the intended writable work location, not an export or deploy copy",
-            })
-
-    if args.mode == "apply" and any(signal["id"] == "external-writer-candidate" for signal in report["signals"]):
-        if not args.writer_evidence:
-            report["blockers"].append({
-                "id": "external-writer-unverified",
-                "next": "record evidence that no cron, scheduler, CI or deploy task can overwrite the target during setup",
-            })
+    if args.bot_target is not None:
+        check_host_bot(args, report)
+    else:
+        check_local_apply(args, report)
 
     report["ready"] = not report["blockers"]
     return report
@@ -286,14 +330,19 @@ def print_text(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", required=True, help="target directory to inspect")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--target", help="target directory to inspect")
+    target.add_argument("--bot-target", help="host-managed Bot reference, not a local path")
     parser.add_argument("--mode", required=True, choices=("inspect", "advice", "apply"))
     parser.add_argument("--effect", action="append", default=[], help="effect-name=grant-ref; repeat for each Apply effect")
     parser.add_argument("--requires-tool", action="append", default=[], help="executable required by the selected route")
-    parser.add_argument("--target-role-evidence", help="reference to evidence resolving target-role signals")
-    parser.add_argument("--writer-evidence", help="reference to evidence resolving external-writer signals")
+    parser.add_argument("--target-role-evidence", help="evidence for the local target's role or the exact Bot binding")
+    parser.add_argument("--bot-config-evidence", help="evidence for current Bot configuration and expected revision")
+    parser.add_argument("--writer-evidence", help="evidence resolving local writer signals or identifying the authorized native writer")
     parser.add_argument("--json", action="store_true", help="print the machine-readable report")
     args = parser.parse_args()
+    if args.bot_config_evidence is not None and args.bot_target is None:
+        parser.error("--bot-config-evidence requires --bot-target")
 
     report = build_report(args)
     if args.json:
