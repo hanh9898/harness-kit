@@ -23,7 +23,8 @@ the [B8 test note](docs/harness-v1.md#unit-and-fixture-results).
 
 The `v1-guard` workflow runs on pull requests. It checks
 `test_v1_structural_contract.py`, `test_library_read_no_write.py`,
-`test_library_method_pack.py`, `test_setup_gates.py`, `test_setup_scope.py`, and
-`test_manifest_versions.py`, then runs the strict boundary and method-pack
-checks. Keep that check green. Whether it is required by protected-branch
-settings is controlled by the repository owner.
+`test_library_method_pack.py`, `test_setup_gates.py`, `test_setup_scope.py`,
+`test_added_after_generation.py`, and `test_manifest_versions.py`. It also runs
+`tests/test_m2_quickstarts.py -k "devin and not prepare"` and the strict
+boundary and method-pack checks. Keep that check green. Whether it is required
+by protected-branch settings is controlled by the repository owner.
