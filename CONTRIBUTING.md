@@ -16,6 +16,9 @@ python3 tools/check_kit.py --dir kit
 python3 tools/skill_budget.py
 ```
 
+Three generator tests are skipped when their source reports are unavailable; see
+the [B8 test note](docs/harness-v1.md#unit-and-fixture-results).
+
 ## Pull-request gate
 
 The `v1-guard` workflow runs on pull requests. It checks
