@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Add Harness reader rules to a standalone Markdown draft; do not write files."""
+
+import argparse
+from pathlib import Path
+import sys
+
+
+CONTRACT = Path(__file__).resolve().parents[1] / "instruction-response" / "READER-OUTPUT.md"
+
+
+def prepare(kind, draft, contract):
+    lines = draft.splitlines(keepends=True)
+    first = lines[0].rstrip("\r\n") if lines else ""
+    header = ""
+    if first == "---":
+        end = next((i for i, line in enumerate(lines[1:], 1) if line.rstrip("\r\n") == "---"), None)
+        if end is None or end == 1:
+            raise ValueError(f"The {kind} draft needs a closed frontmatter block.")
+        header = "".join(lines[:end + 1])
+        draft = "".join(lines[end + 1:])
+    elif kind == "skill":
+        raise ValueError("Put skill frontmatter at the start of the draft.")
+
+    if not draft.strip():
+        raise ValueError(f"Add instructions below the {kind} draft header.")
+
+    body = draft.lstrip("\r\n")
+    newline = "\r\n" if lines[0].endswith("\r\n") else "\n"
+    block = (contract + "\n\n").replace("\n", newline)
+    heading = contract.splitlines()[0]
+    if body.startswith(block):
+        role = body[len(block):]
+        if not role.strip() or heading in role.splitlines():
+            raise ValueError("Keep one unedited reader contract and a separate role body.")
+        return header + draft
+    if heading in body.splitlines():
+        raise ValueError("Remove the edited or misplaced reader contract and prepare the draft again.")
+
+    return (header + newline if header else "") + block + draft
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("kind", choices=("bot", "skill"))
+    parser.add_argument("draft", type=Path)
+    args = parser.parse_args()
+    try:
+        contract = CONTRACT.read_text(encoding="utf-8").rstrip()
+        result = prepare(args.kind, args.draft.read_bytes().decode("utf-8"), contract)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"Cannot prepare reader instructions: {exc}", file=sys.stderr)
+        return 1
+    sys.stdout.buffer.write(result.encode("utf-8"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -26,6 +26,8 @@ Do not spawn agents or worktrees for a single ticket by default. For adoption, m
 
 When writing or changing a Bot or skill that talks to people, carry
 [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
-into its effective instructions and check its replies on the authorized host.
+into its effective instructions using
+[standalone preparation](../../../kit/instruction-response/WRITING.md#prepare-standalone-instructions).
+Invoke the result and check its replies on the authorized host.
 
 If using the upstream `code-review` method, require an established base, a nonempty diff at `HEAD`, the spec/criteria and the repo's standards. If it needs a tracker, the verified Harness destination must be explicit and any write separately authorized. Report standards conformance and spec conformance separately. If prerequisites are missing, report the upstream review as not run; do not commit or create a tracker to satisfy the method without authority.

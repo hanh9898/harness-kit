@@ -52,13 +52,32 @@ that need them. Show an authorized reference separately only when the reader
 asks for it or needs it to identify a target, act or verify evidence; explain
 its purpose. Do not turn a missing approval or unconfirmed effect into success.
 
-When you write a Bot or skill that communicates with people, put this behavior
-in its effective instructions, not just in the notes used to write it. Use
-the same rule in generated titles, summaries, specs and tickets. Before
-handing over a new or changed output, inspect what the person actually sees:
-can they identify what happened and what to do without looking up a code?
-For generated Bot or skill behavior, try a normal result and a blocked or
-uncertain result; verify the machine handoff still carries the required values.
+Use the same rule in generated titles, summaries, specs and tickets. For a
+standalone Bot or skill that talks to people, include the
+[reader instructions](READER-OUTPUT.md) verbatim in the effective prompt, not
+as a link or summary. Use them even if the draft has its own reply format.
+
+### Prepare standalone instructions
+
+Draft the role's own behavior. For a skill, start with native YAML frontmatter
+before the instruction body. Do not draft or paraphrase the reader instructions;
+use the helper from the same pinned checkout to insert them:
+
+```text
+python3 -IB kit/scripts/prepare-reader-instructions bot draft.md
+python3 -IB kit/scripts/prepare-reader-instructions skill draft-SKILL.md
+```
+
+Use the complete Markdown on stdout as the standalone instructions. The helper
+reads the draft without changing it; it does not install it or validate it for
+the target host. If it reports an error, fix the draft before handing it over.
+Without Python, insert the exact reader instructions after any frontmatter.
+
+Read back the effective instructions, not the authoring notes. Try a normal
+result and a blocked or uncertain result in fresh sessions on the intended
+host. Check that neither repeats raw source fields or claims unsupported
+effects, and that the machine handoff still carries its exact values. If a
+reply fails, revise the role instructions and repeat before handoff.
 
 ## Vietnamese conversation and consumer language
 

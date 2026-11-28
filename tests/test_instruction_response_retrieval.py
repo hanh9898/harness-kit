@@ -40,3 +40,14 @@ def test_instruction_references_survive_plugin_relocation(tmp_path):
         for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", source.read_text()):
             if "://" not in target:
                 assert (source.parent / target).is_file(), (source.name, target)
+
+
+def test_bot_and_skill_authoring_use_the_same_standalone_preparation():
+    for source in (
+        "kit/BOT-TEMPLATE.md",
+        "skills/harness/harness-evolve/CHANGE-FLOW.md",
+        "skills/harness/harness-implement/EXECUTION.md",
+    ):
+        assert "instruction-response/WRITING.md#prepare-standalone-instructions" in (
+            ROOT / source
+        ).read_text(encoding="utf-8"), source
