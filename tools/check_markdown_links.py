@@ -40,7 +40,7 @@ def _line(token) -> int:
 
 
 def links_in(text: str):
-    """Yield local link and image destinations with their source line."""
+    """Yield destinations with the containing block's line, not exact link positions."""
     for token in MARKDOWN.parse(text):
         if token.type != "inline":
             continue

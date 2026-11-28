@@ -143,6 +143,8 @@ python3 -m pytest -q -p no:cacheprovider
 
 The Markdown check validates fragments in Markdown targets and a directory's
 `README.md`; fragments on non-Markdown files are intentionally skipped.
+Reported source lines identify the containing Markdown block, not the exact
+position of wrapped links.
 
 See [Contributing](CONTRIBUTING.md) for the development environment, checks,
 and pull-request gate.
