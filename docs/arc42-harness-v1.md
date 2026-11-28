@@ -320,7 +320,7 @@ Giữ C4 hiện có và các khối discovery/override. Không nhân bản Conte
 | Recovery Sequence: Bot | Automation → runner → Bot đúng `target_bot_id` và binding hiện hành. Đích lệch không có positive ACK; claim + khóa dedupe bền trước ACK, duplicate không dispatch lại. Work claim/epoch riêng. Unknown giữ effect checkpoint; H13 khi đối soát bế tắc. Tắt và đọc lại trigger của đúng Bot, drain/fence, đối soát trước H14; binding mới tắt, qualify tại H15 và H16 chỉ cho trigger được chọn. Bot khác giữ nguyên. |
 | Statechart: entry, Bot và panel Library | Entry đặt H1 ở lựa chọn, không có cạnh chat → wake. Vòng đời theo từng `bot_id`: H19 tạo disabled, H15 trước manual/fresh-worker pilot, H16 duyệt đúng trigger trước Agent gửi và readback; H13 chỉ khi Unknown bế tắc, H14 sau drain, H18 chỉ duyệt gói. Library có đúng 5 outcomes: `unconfigured` → catalog-only; `missing`, `unreadable`, `wrong-identity` → Blocked; `ready` → strict read nếu qua no-write guard. WAL chưa qualify chặn trước open; ready no-row mới cho revision 0. H10 chỉ gắn với cấp/thu hồi grant. |
 
-Mỗi sơ đồ bàn giao nguồn `.puml`, bản `.svg`, `.png` và bản xem `.html` có thể mở độc lập. Kiểm từng ảnh render: chữ không cắt hoặc chồng, cổng đúng lane, nhãn và hướng mũi tên đọc được ở kích thước xem bình thường. Giữ số TLC lịch sử tách khỏi sơ đồ mới; render không phải chạy lại TLC hay qualify host. Nguồn: [đối chiếu /interrogate][interrogate] và [ADR-015](adr-harness-v1.md#adr-015).
+Mỗi sơ đồ bàn giao nguồn `.puml`, bản `.svg`, `.png` và bản xem `.html` có thể mở độc lập. Kiểm từng ảnh render: chữ không cắt hoặc chồng, cổng đúng lane, nhãn và hướng mũi tên đọc được ở kích thước xem bình thường. Giữ số TLC lịch sử tách khỏi sơ đồ mới; render không phải chạy lại TLC hay qualify host. Nguồn: tài liệu đối chiếu `/interrogate` do owner giữ và [ADR-015](adr-harness-v1.md#adr-015).
 
 <a id="arc-9"></a>
 
@@ -362,7 +362,7 @@ Mỗi sơ đồ bàn giao nguồn `.puml`, bản `.svg`, `.png` và bản xem `.
 
 **Kết luận:** TLC đạt các bất biến của mô hình hữu hạn; probe trên [main a782f24][main] tái hiện Library tạo WAL/SHM khi đọc. **Chưa qualify native B8.** Không sửa checkout, mở PR, cài upstream, tạo Bot hay bật trigger.
 
-[Kiến trúc](#arc-1) giữ biên, ownership và vai trò người dùng. [RFC kỹ thuật](rfc-harness-v1-detail.md) giữ hợp đồng và kế hoạch. [Gói tái lập][repro] chứa model, cấu hình, log từng trace, Mermaid và probe; SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`. Fixture là dữ liệu tổng hợp.
+[Kiến trúc](#arc-1) giữ biên, ownership và vai trò người dùng. [RFC kỹ thuật](rfc-harness-v1-detail.md) giữ hợp đồng và kế hoạch. Archive lịch sử do owner cung cấp có SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`. Fixture là dữ liệu tổng hợp.
 
 
 | Mức | Kết quả | Không suy ra |
@@ -392,7 +392,7 @@ Tám lát lịch sử: Setup, workflow, Library, Inbox, Memory, Bot, Evolve và 
 
 `TypeOk` kiểm miền biến. Đổi basis xóa evidence spec approval trong model; TLC không xác minh approver hoặc JSON thật. Quyền exact payload, store identity, ACL và scope phải kiểm ở đích.
 
-**Witness baseline:** Setup chốt; workflow đóng có receipt; draft pair chỉ tới nháp; Library CAS ở revision 1 và WAL bị chặn; Inbox supersede rồi reply đúng; Memory mất → Blocked; Repo giữ khi Bot deny; Bot claim occurrence một lần, drain rồi rebind tắt; B8 sẵn sàng sau owner review; proposal đi tới lựa chọn, chọn + grant hoặc direct + grant đều gửi được, no evidence thì không offer. Log và traces nằm trong gói tái lập.
+**Witness baseline:** Setup chốt; workflow đóng có receipt; draft pair chỉ tới nháp; Library CAS ở revision 1 và WAL bị chặn; Inbox supersede rồi reply đúng; Memory mất → Blocked; Repo giữ khi Bot deny; Bot claim occurrence một lần, drain rồi rebind tắt; B8 sẵn sàng sau owner review; proposal đi tới lựa chọn, chọn + grant hoặc direct + grant đều gửi được, no evidence thì không offer. Log và traces do owner giữ, không được commit vào repository.
 
 ### Điều mô hình kiểm được ở entry
 
@@ -400,20 +400,20 @@ Không yêu cầu rõ → **khảo sát thầm, chỉ đọc**: chat/session cũ
 
 TLC kiểm thứ tự và biên effect, **không** chấm độ hữu ích, số từ/dòng, nhãn hay multi-select. F10/F11 và B8 kiểm thật cho sáu entry và mọi `*-discovery` tại SHA thử: nghiên cứu trước khi hỏi, tool trace zero side effects, đúng nhãn và direct không hỏi chọn lại. Chỉ occurrence của automation đã bind đúng `target_bot_id`, intent và contract hiện hành mới có thể mở request nền; ACK không cấp quyền effect.
 
-### Tái chạy
+### TLC owner-run local/release
 
-Giải nén [gói tái lập][repro] vào scratch, đặt [JAR TLC2 2.19][tlc] vào `tlc/`, dùng Java 17. SHA-256 JAR `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+Chỉ owner-run verification với bundle đã được cung cấp và hash-verified mới chạy TLC. Tại root checkout, dùng `python3 tools/check_tlc.py --bundle-dir /path/to/owner-supplied-bundle`; thiếu bundle hoặc sai SHA phải trả exit khác 0. Pull-request/manual workflow chỉ kiểm contract của runner và **không chạy TLC** hay chứng minh model đạt.
+
+### Probe và sơ đồ lịch sử (riêng với TLC)
+
+Các probe và sơ đồ dưới đây là quy trình lịch sử riêng, không thuộc runner TLC hay CI. Chỉ dùng archive do owner cung cấp, có SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`; repo không lưu archive hoặc access URL.
 
 ```sh
-cd tlc
-sha256sum tla2tools.jar
-python3 run.py > replay.tsv
-cd ..
 python3 probe_main.py "$CHECKOUT"
 "$CHECKOUT/kit/scripts/check-stage-handoff" --expect-operation publish local-publish.json
 ```
 
-So mã exit, invariant và số bước; trace đồng hạng không cần giống byte. `Bot.cfg`, `Proposal.cfg` và hai view tái tạo Mermaid bằng `/statechart` với thư mục output mới; lệnh đầy đủ trong gói. Chạy repo suite tại SHA pin với `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider`; kiểm status trước/sau.
+Đối chiếu mã exit, invariant và số bước; trace đồng hạng không cần giống byte. `Bot.cfg`, `Proposal.cfg` và hai view tái tạo Mermaid bằng `/statechart` với thư mục output mới. Chạy repo suite tại SHA pin với `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider`; kiểm status trước/sau.
 
 <a id="arc-11"></a>
 
@@ -487,7 +487,5 @@ Thiếu fence, receipt hoặc ACL → Blocked/đường thủ công được duy
 [b7a]: https://github.com/hanh9898/harness-kit/pull/100
 
 [b7a-head]: https://github.com/hanh9898/harness-kit/commit/3fd6cb489f875960a816ac42941828ff508904fa
-[repro]: https://app.devin.ai/attachments/1cd0b4f7-51c4-4d12-867d-eff04d1ffd23/v1-verification-repro.zip
 [tlc]: https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-[interrogate]: https://app.devin.ai/attachments/2b535a44-ad55-4357-a23f-2f36544cdc2e/harness-v1-interrogate.md
 [devin-bots]: https://docs.devin.ai/work-with-devin/bots

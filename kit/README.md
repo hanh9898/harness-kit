@@ -8,6 +8,9 @@ directly. The historical generator does not overwrite the maintained catalog.
 
 ## Vocabulary
 
+For task-based skill and document routes, see the [task-to-skill navigation
+map](../docs/task-navigation.md) and the [Harness glossary](../GLOSSARY.md).
+
 - **Lego**: one row of `legos.csv`.
 - **Rule**: one row of `rules.csv`, a checkable instruction with its source.
 - **Pattern**: one row of the table in `patterns.md`, a way to shape a team of agents.

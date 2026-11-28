@@ -176,7 +176,9 @@ evidence keeps the Add in preview. Preview makes no writes, schedules nothing
 and sends no notification.
 
 Only in Apply, require H19 for the exact new Bot, binding and disabled
-configuration effect. Submit only that effect. Read back the actual instance,
+configuration effect. Run the [read-only preflight](ENVIRONMENT.md#host-managed-bot-configuration)
+for a host-managed Bot; use the [filesystem preflight](ENVIRONMENT.md#target-preflight-before-effects)
+for a file-backed destination. Submit only the approved effect. Read back the actual instance,
 binding, configuration revision and every trigger as disabled (or absent);
 then make that binding effective and emit one
 [`bot-setup` v1](../../../kit/STAGE-CONTRACTS.md#setup-or-evolve--bot-operator-bot-setup)
@@ -267,7 +269,7 @@ not unrelated qualified uses.
   {"id": "authority.pilot", "requires": []},
   {"id": "authority.rebind", "requires": []},
   {"id": "authority.trigger", "requires": []},
-  {"id": "bot.configure-disabled", "requires": ["bot.exact-target", "bot.disabled-config", "authority.bot-config"]},
+  {"id": "bot.configure-disabled", "requires": ["bot.exact-target", "bot.disabled-config", "authority.bot-config", "setup.preflight"]},
   {"id": "bot.disabled-config", "requires": []},
   {"id": "bot.disabled-readback", "requires": []},
   {"id": "bot.drain-fence", "requires": []},
