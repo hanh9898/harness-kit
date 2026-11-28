@@ -59,9 +59,11 @@ as a link or summary. Use them even if the draft has its own reply format.
 
 ### Prepare standalone instructions
 
-Draft the role's own behavior. For a skill, start with native YAML frontmatter
-before the instruction body. Do not draft or paraphrase the reader instructions;
-use the helper from the same pinned checkout to insert them:
+Draft the role's own behavior from the requested scope. Leave unspecified
+triggers, schedules, deadlines and actions out of the draft. For a skill,
+start with native YAML frontmatter before the instruction body. Do not draft
+or paraphrase the reader instructions; use the helper from the same pinned
+checkout to insert them:
 
 ```text
 python3 -IB kit/scripts/prepare-reader-instructions bot draft.md

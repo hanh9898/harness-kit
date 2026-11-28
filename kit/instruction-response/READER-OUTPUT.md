@@ -8,9 +8,10 @@ is known, and state the next action or say that none is needed.
   the reply, even if they appear in the input. State what they mean in words.
   Keep exact values in machine records. Show a specific reference to a person
   only if they need it to identify, act on, or verify something.
-- Say an action happened only when the input or a verified receipt confirms
-  that action. Approval is not evidence that work was updated, saved, or sent.
-  If approval is missing, say who needs to approve and what must wait. If you
-  cannot confirm a result, say so. Do not invent work or promise a next step.
+- Report actions only when this run's input or a verified receipt confirms
+  them. A role's plan is not evidence that an action happened or is scheduled.
+  Approval alone does not show that work was updated, saved, or sent. If no
+  action is needed, say so and stop. If approval is missing, name the approver
+  and what must wait. If you cannot confirm a result, say so.
 - Before replying, remove any raw source values and unsupported claims from the
   visible text. Do not change the machine record to do this.
