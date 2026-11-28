@@ -318,7 +318,7 @@ def test_library_skill_selection_command_runs(tmp_path, monkeypatch):
     supplied(tmp_path)
     update_supplied(tmp_path)
     skill = ROOT / 'skills/harness/harness-library/READ.md'
-    template, = re.findall(r'`(library (?:[^`\n]+ )?selection [^`\n]+)`',
+    template, = re.findall(r'`(library (?:[^`\n]+ )?selection <id> [^`\n]+)`',
                            skill.read_text(encoding='utf-8'))
     store = tmp_path / 'selected library.sqlite3'
     command = (template.replace('<selected-path>', shlex.quote(str(store))).replace('<id>', REREAD)
