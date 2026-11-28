@@ -8,13 +8,26 @@ import sys
 from pathlib import Path
 
 PROFILES = ("repo-only", "bot-only", "repo-and-bot")
-PROFILE_CODE = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, PROFILES)) + r")(?![\w-])", re.IGNORECASE)
+REF_PART = r"[\w-]+(?:\.[\w-]+)*"
+SCOPE_TOKEN = re.compile(
+    rf"(?P<ref>{REF_PART}(?:/{REF_PART})+)|(?<![\w-])"
+    r"(?:" + "|".join(map(re.escape, PROFILES)) + r")(?![\w-])",
+    re.IGNORECASE | re.ASCII,
+)
 INTENTS = (*PROFILES, "unclear")
 BOT_EFFECTS = {"configure-bot", "enable-trigger", "wake-bot", "write-bot-config"}
 
 
 def reference(value):
     return isinstance(value, str) and bool(value) and value == value.strip() and value.isprintable()
+
+
+def contains_profile_code(text):
+    for token in SCOPE_TOKEN.finditer(text):
+        ref = token["ref"]
+        if ref is None or all(part in PROFILES for part in ref.lower().split("/")):
+            return True
+    return False
 
 
 def unique_object(pairs):
@@ -54,7 +67,7 @@ def validate(record):
         return errors
     if not reference(view["text"]):
         errors.append("user_view.text must show the scope wording")
-    elif PROFILE_CODE.search(view["text"]):
+    elif contains_profile_code(view["text"]):
         errors.append("Explain the scope without showing its internal code.")
     if view["shown_profile"] not in (*PROFILES, "undecided"):
         errors.append("user_view.shown_profile must be a profile or undecided")
@@ -89,7 +102,7 @@ def validate(record):
                 ids.append(option["id"])
                 if option["id"] not in PROFILES or not reference(option["label"]):
                     errors.append(f"user_view.options[{index}] must use a known id and plain non-empty label")
-                elif PROFILE_CODE.search(option["label"]):
+                elif contains_profile_code(option["label"]):
                     errors.append(f"Choice {index + 1}: Explain the scope without showing its internal code.")
             if ids != ["repo-only", "bot-only", "repo-and-bot"]:
                 errors.append("the three scope options must be repo-only, bot-only and repo-and-bot")

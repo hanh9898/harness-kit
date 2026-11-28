@@ -87,6 +87,33 @@ def test_localized_scope_labels_keep_codes_only_in_record_fields(tmp_path):
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.parametrize("view_field", ["text", "label"])
+@pytest.mark.parametrize("wording", ["请选择repo-only范围。", "repo-only/bot-only"])
+def test_scope_codes_in_localized_or_slash_separated_wording(tmp_path, view_field, wording):
+    record = scenario()
+    if view_field == "text":
+        record["user_view"]["text"] = wording
+    else:
+        record["user_view"]["options"] = [{**OPTIONS[0], "label": wording}, *OPTIONS[1:]]
+    result = check(tmp_path, record)
+    assert result.returncode == 1
+    assert "Explain the scope without showing its internal code." in result.stderr
+
+
+@pytest.mark.parametrize("repo", ["org/bot-only", "https://github.com/org/bot-only.git"])
+def test_scope_can_identify_a_qualified_repository_named_like_a_code(tmp_path, repo):
+    record = scenario(
+        request=f"Set up only the {repo} repository.",
+        intent="repo-only",
+        basis=["user-request"],
+        recorded_profile="repo-only",
+        user_view={"text": f"Only the {repo} repository.", "shown_profile": "repo-only",
+                   "bot_question_asked": False, "options": []},
+    )
+    result = check(tmp_path, record)
+    assert result.returncode == 0, result.stderr
+
+
 def test_clear_repo_request_names_repo_only_without_opening_bot_questions(tmp_path):
     result = check(tmp_path, scenario(
         request="Set up Harness guidance for this repository.",
