@@ -103,6 +103,8 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     ("Pi installation", "native-harness-installation"),
     ("Claude Code installation", "native-harness-installation"),
     ("Codex installation", "native-harness-installation"),
+    ("native package", "native-harness-installation"),
+    ("project-link route", "native-harness-installation"),
     ("public CLI", "kit-and-library-cli-contract"),
     ("CLI flags", "kit-and-library-cli-contract"),
     ("kit CLI", "kit-and-library-cli-contract"),
