@@ -22,6 +22,12 @@ MAIN_BRANCHES = [
     "Verification & feedback",
     "State & continuation",
 ]
+PASS_TWO_BRANCHES = {
+    "Capabilities / Skills": "settled",
+    "Coordination / Workflows": "settled",
+    "Coordination / On demand / Hooks": "not-applicable",
+    "Coordination / On demand / Automation": "not-applicable",
+}
 
 
 def run_json(script, *args, env=None, cwd=None):
@@ -275,10 +281,10 @@ def test_detached_head_is_a_review_signal_not_a_deploy_verdict(tmp_path):
     assert evidenced_result.returncode == 0, evidenced_report
 
 
-def outcome(path, confirmation="confirm:batch@1"):
+def outcome(path, confirmation="confirm:batch@1", *, status="settled"):
     return {
         "path": path,
-        "status": "settled",
+        "status": status,
         "decision_ref": f"decision:{path}@1",
         "confirmation_ref": confirmation,
         "checkpoint_ref": f"checkpoint:{path}@1",
@@ -291,9 +297,12 @@ def base_record():
         "transition": "design-ready",
         "scope_ref": "scope:docs",
         "decision_ref": "decision:docs-guidance@2",
-        "branch_outcomes": [outcome(path) for path in MAIN_BRANCHES],
+        "branch_outcomes": [
+            *(outcome(path) for path in MAIN_BRANCHES),
+            *(outcome(path, status=status) for path, status in PASS_TWO_BRANCHES.items()),
+        ],
         "confirmations": [
-            {"ref": "confirm:batch@1", "covered_paths": list(MAIN_BRANCHES)},
+            {"ref": "confirm:batch@1", "covered_paths": [*MAIN_BRANCHES, *PASS_TWO_BRANCHES]},
         ],
     }
 
@@ -323,6 +332,38 @@ def test_design_ready_accepts_branch_specific_confirmations(tmp_path):
     result = run(TRANSITION, path)
     assert result.returncode == 0, result.stderr
     assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize("child", PASS_TWO_BRANCHES)
+def test_design_ready_rejects_child_missing_from_outcomes_and_confirmations(tmp_path, child):
+    record = base_record()
+    path, _ = write_record(tmp_path, record)
+    result = run(TRANSITION, path)
+    assert result.returncode == 0, result.stderr
+
+    record["branch_outcomes"] = [row for row in record["branch_outcomes"] if row["path"] != child]
+    record["confirmations"][0]["covered_paths"].remove(child)
+    path, original = write_record(tmp_path, record)
+    result = run(TRANSITION, path)
+    assert result.returncode == 1
+    assert f"missing branch outcome for {child}" in result.stderr
+    assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize("parent_status", ["deferred", "not-applicable"])
+def test_design_ready_allows_children_to_be_skipped_with_their_parent(tmp_path, parent_status):
+    record = base_record()
+    parent = next(row for row in record["branch_outcomes"] if row["path"] == "Coordination")
+    parent["status"] = parent_status
+    if parent_status == "deferred":
+        parent.update(deferral_ref="deferral:coordination@1", revisit_ref="revisit:coordination@1")
+    for child in PASS_TWO_BRANCHES:
+        if child.startswith("Coordination / "):
+            record["branch_outcomes"] = [row for row in record["branch_outcomes"] if row["path"] != child]
+            record["confirmations"][0]["covered_paths"].remove(child)
+    path, _ = write_record(tmp_path, record)
+    result = run(TRANSITION, path)
+    assert result.returncode == 0, result.stderr
 
 
 def test_design_ready_rejects_a_missing_branch_decision(tmp_path):
@@ -447,7 +488,9 @@ def test_transition_checker_rejects_mismatched_scope_or_assignment(tmp_path):
 
 def test_confirmed_child_branch_requires_its_own_outcome(tmp_path):
     record = base_record()
-    record["confirmations"][0]["covered_paths"].append("Capabilities / Skills")
+    record["branch_outcomes"] = [
+        row for row in record["branch_outcomes"] if row["path"] != "Capabilities / Skills"
+    ]
     path, _ = write_record(tmp_path, record)
     result = run(TRANSITION, path)
     assert result.returncode == 1

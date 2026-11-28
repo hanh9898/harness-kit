@@ -27,11 +27,15 @@ Setup records each result at that path for H2, even when it batches questions.
 Review all seven before batching actionable questions, authority first.
 Include clear recommendations in the synthesis.
 
-Pass two opens all applicable children, one working context at a time. Take the
-earliest eligible route in table order unless a recorded dependency requires another order. A deferred parent
-skips its children; lack of direction or a blocked dependency holds only
-affected nodes. Continue independent work. Checkpoint through the
-[decision map](DECISION-MAP.md); do not checkpoint in a topic.
+Pass two opens applicable children of settled parents, one working context at
+a time. Take the earliest eligible route in table order unless a recorded
+dependency requires another order. For each out-of-scope child of a settled
+parent, record a confirmed `not-applicable` outcome with the scope reason,
+without opening the topic. Skip descendants of a parent that is itself
+confirmed out of scope or has an approved deferral. Missing direction or a
+blocked dependency is not an exclusion; hold the affected nodes and continue
+independent work. Checkpoint through the [decision map](DECISION-MAP.md); do
+not checkpoint in a topic.
 
 ## Topic route and result
 
