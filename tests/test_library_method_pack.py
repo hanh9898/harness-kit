@@ -177,6 +177,8 @@ def test_read_guide_separates_core_and_pack_selection(ready):
 
     assert not result(read_example("selection", "<id>", missing))["available"]
     blocked(read_example("selection", "<method-id>", missing), f"Unknown method ID: {missing}")
+    assert result(read_example("selection-history", "<id>", missing)) == []
+    blocked(read_example("selection-history", "<method-id>", missing), f"Unknown method ID: {missing}")
     assert files(store.parent) == before
 
 
