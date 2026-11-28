@@ -85,6 +85,9 @@ read safely, or does not match the authorized store binding.
   For a configured store, compare its authorized owner, scope, canonical
   target and continuity evidence; inspect the target and symlink without
   substituting another path.
+- For a configured store, put `--require-existing-store` before `search`,
+  `selection` or `selection-history`. Without it, `search` can return
+  catalog-only results for a missing path instead of a missing-store error.
 - Use the Library state table to distinguish `missing`, `unreadable`,
   `wrong-identity` and `ready`. Catalog-only output is provenance, not saved
   content or effective selection.
