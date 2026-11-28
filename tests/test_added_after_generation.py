@@ -117,3 +117,20 @@ def test_host_cli_and_fixture_pieces_are_discoverable(tmp_path, query, piece):
     store = tmp_path / "library.sqlite3"
     initialize_empty_store(store)
     assert piece in library_search(store, query)
+
+
+@pytest.mark.parametrize("query", [
+    "troubleshooting",
+    "wrong source",
+    "wrong project",
+    "host route",
+    "Library read",
+    "missing helper",
+    "helper mismatch",
+    "configured Library store",
+    "read constraints",
+])
+def test_symptom_troubleshooting_piece_is_discoverable(tmp_path, query):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "harness-symptom-troubleshooting" in library_search(store, query)
