@@ -1,0 +1,49 @@
+baseline	0	-	0	616 states generated, 235 distinct states found, 0 states left on queue.
+install-in-inspect	12	SetupReadOnly	2	Initial > ChooseInspect > Install
+missing-original	12	SetupOriginals	2	Initial > ChooseAuthorizedSetup > Discover
+silence	12	SetupExplicit	4	Initial > ChooseAuthorizedSetup > CheckOriginals > Discover > Silence
+skip-spec-approval	12	SpecApproval	4	Initial > ApproveSettledDecision > ResolveThreeOverrides > DraftSpec > DraftTickets
+skip-split	12	SplitApproval	7	Initial > ApproveSettledDecision > ResolveThreeOverrides > DraftSpec > ApproveExactSpec > DraftTickets > GrantPublish > PublishHarness
+product-fallback	12	HarnessOnly	8	Initial > ApproveSettledDecision > ResolveThreeOverrides > DraftSpec > ApproveExactSpec > DraftTickets > ApproveSplit > GrantPublish > PublishProduct
+missing-implement	12	ThreeOverrides	9	Initial > ApproveSettledDecision > ResolveDraftPairOnly > DraftSpec > ApproveExactSpec > DraftTickets > ApproveSplit > GrantPublish > PublishHarness > VerifyDispatch
+late-revoke	12	RevocationFence	12	Initial > ApproveSettledDecision > ResolveThreeOverrides > DraftSpec > ApproveExactSpec > DraftTickets > ApproveSplit > GrantPublish > PublishHarness > VerifyDispatch > IssueExecution > RevokeExecution > SendToTarget
+unknown-replay	12	NoWorkReplay	12	Initial > ApproveSettledDecision > ResolveThreeOverrides > DraftSpec > ApproveExactSpec > DraftTickets > ApproveSplit > GrantPublish > PublishHarness > VerifyDispatch > IssueExecution > SendToTarget > ReplayUnknown
+wal-sidecar	12	NoSidecar	3	Initial > BindStore > ProbeWal > ReadStore
+stale-issue	12	NoStaleGrantIssue	3	Initial > BindStore > StartWrite > TryStaleIssue
+stale-cas	12	LibraryCommitCAS	5	Initial > BindStore > StartWrite > IssueExactGrant > ChangeStoreRevision > CASWrite
+store-revoke	12	LibraryCommitCAS	5	Initial > BindStore > StartWrite > IssueExactGrant > RevokeAtStore > CASWrite
+grant-replay	12	GrantSingleUse	5	Initial > BindStore > StartWrite > IssueExactGrant > CASWrite > ReplayConsumed
+inbox-revision	12	InboxRevision	3	Initial > OpenAsk > SendAsk > ReceiveAnswer
+reply-grant	12	NoReplyGrant	4	Initial > OpenAsk > SendAsk > ReceiveAnswer > MintFromReply
+empty-memory	12	MemoryNotEmpty	2	Initial > MemoryBound > MemoryLost
+advice-write	12	ObserveNoWrite	2	Initial > EvolveObserve > EvolveAdviceWrite
+cross-rollback	12	IndependentTargets	3	Initial > EvolveRepoEffect > EvolveBotDenied > UndoRepoForBot
+foreign-source	12	SourceIdentity	2	Initial > ProbeForeignDigest > RegisterB7a
+user-only	12	NoUserOnly	3	Initial > ProbeExactSource > RegisterB7a > CallUserOnly
+missing-contract	12	BotSelections	5	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > ConfigureDisabled
+skip-resume	12	FreshWorker	10	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > GrantTriggerOne > RequestEnableOne > ActivateOne
+skip-readback	12	TriggerReadback	12	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > AllowPilotB8 > FreshB8 > GrantTriggerOne > RequestEnableOne > ActivateOne
+neighbor-trigger	12	TriggerIsolation	14	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > AllowPilotB8 > FreshB8 > GrantTriggerOne > RequestEnableOne > VerifyTriggerOne > ActivateOne > ActivateNeighbor
+wake-replay	12	WakeOnce	15	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > AllowPilotB8 > FreshB8 > GrantTriggerOne > RequestEnableOne > VerifyTriggerOne > ActivateOne > ClaimOccurrence > DuplicateWake
+overlap-host	12	DrainBeforeRebind	14	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > AllowPilotB8 > FreshB8 > GrantTriggerOne > RequestEnableOne > VerifyTriggerOne > ActivateOne > RebindDisabled
+pilot-no-authorization	12	B8PilotAuthorized	8	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > FreshB8
+skip-owner-review	12	B8OwnerReview	10	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > AllowPilotB8 > FreshB8 > ReadyB8
+proposal-write	12	ProposalReadOnly	2	Initial > BeginProposal > ResearchWrite
+proposal-sidecar	12	ProposalReadOnly	2	Initial > BeginProposal > ResearchWrite
+proposal-question	12	ProposalNoEarlyAsk	2	Initial > BeginProposal > AskBeforeResearch
+proposal-silence	12	ProposalNeedsPick	4	Initial > BeginProposal > ReadScopedContext > ReturnProposals > SilenceProposal
+proposal-no-grant	12	ProposalNeedsGrant	2	Initial > ExplicitRequest > ApplyAfterGate
+NoSetupWitness	12	NoSetupWitness	4	Initial > ChooseAuthorizedSetup > CheckOriginals > Discover > ApproveDesign
+NoWorkWitness	12	NoWorkWitness	16	Initial > ApproveSettledDecision > ResolveThreeOverrides > DraftSpec > ChangeBasis > ApproveExactSpec > DraftTickets > ApproveSplit > GrantPublish > PublishHarness > VerifyDispatch > IssueExecution > SendToTarget > ReadOriginalReceipt > VerifyAcceptance > GrantClosure > CloseVerified
+NoPairWitness	12	NoPairWitness	5	Initial > ApproveSettledDecision > ResolveDraftPairOnly > DraftSpec > ApproveExactSpec > DraftTickets
+NoWriteWitness	12	NoWriteWitness	5	Initial > BindStore > StartWrite > ChangeStoreRevision > IssueExactGrant > CASWrite
+NoWalWitness	12	NoWalWitness	3	Initial > BindStore > ProbeWal > ReadStore
+NoInboxWitness	12	NoInboxWitness	4	Initial > OpenAsk > SendAsk > SupersedeAsk > ReceiveAnswer
+NoMemoryWitness	12	NoMemoryWitness	2	Initial > MemoryBound > MemoryLost
+NoEvolveWitness	12	NoEvolveWitness	2	Initial > EvolveRepoEffect > EvolveBotDenied
+NoBotWitness	12	NoBotWitness	16	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > AllowPilotB8 > FreshB8 > GrantTriggerOne > RequestEnableOne > VerifyTriggerOne > ActivateOne > ClaimOccurrence > DrainOld > RebindDisabled
+NoProposalsWitness	12	NoProposalsWitness	4	Initial > BeginProposal > ReadScopedContext > ReturnProposals > ApproveProposal
+NoDirectWitness	12	NoDirectWitness	3	Initial > ExplicitRequest > GrantExactEffect > ApplyAfterGate
+NoPickedEffectWitness	12	NoPickedEffectWitness	6	Initial > BeginProposal > ReadScopedContext > ReturnProposals > ApproveProposal > GrantExactEffect > ApplyAfterGate
+NoB8ReviewWitness	12	NoB8ReviewWitness	11	Initial > ProbeExactSource > RegisterB7a > PrepareB7b > SelectRole > SelectContract > ConfigureDisabled > ManualB7c > AllowPilotB8 > FreshB8 > ReviewB8 > ReadyB8
+NoNoOfferWitness	12	NoNoOfferWitness	3	Initial > BeginProposal > ReadScopedContext > NoOffer

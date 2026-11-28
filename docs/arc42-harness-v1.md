@@ -362,7 +362,7 @@ Mỗi sơ đồ bàn giao nguồn `.puml`, bản `.svg`, `.png` và bản xem `.
 
 **Kết luận:** TLC đạt các bất biến của mô hình hữu hạn; probe trên [main a782f24][main] tái hiện Library tạo WAL/SHM khi đọc. **Chưa qualify native B8.** Không sửa checkout, mở PR, cài upstream, tạo Bot hay bật trigger.
 
-[Kiến trúc](#arc-1) giữ biên, ownership và vai trò người dùng. [RFC kỹ thuật](rfc-harness-v1-detail.md) giữ hợp đồng và kế hoạch. [Gói tái lập][repro] chứa model, cấu hình, log từng trace, Mermaid và probe; SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`. Fixture là dữ liệu tổng hợp.
+[Kiến trúc](#arc-1) giữ biên, ownership và vai trò người dùng. [RFC kỹ thuật](rfc-harness-v1-detail.md) giữ hợp đồng và kế hoạch. Model TLC, cấu hình và ma trận kỳ vọng hiện được kiểm tra trong repo; xem [quy trình tái chạy](tlc-model-verification.md). Gói nguồn lịch sử [repro] có SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`. Fixture là dữ liệu tổng hợp.
 
 
 | Mức | Kết quả | Không suy ra |
@@ -400,20 +400,28 @@ Không yêu cầu rõ → **khảo sát thầm, chỉ đọc**: chat/session cũ
 
 TLC kiểm thứ tự và biên effect, **không** chấm độ hữu ích, số từ/dòng, nhãn hay multi-select. F10/F11 và B8 kiểm thật cho sáu entry và mọi `*-discovery` tại SHA thử: nghiên cứu trước khi hỏi, tool trace zero side effects, đúng nhãn và direct không hỏi chọn lại. Chỉ occurrence của automation đã bind đúng `target_bot_id`, intent và contract hiện hành mới có thể mở request nền; ACK không cấp quyền effect.
 
-### Tái chạy
+### Tái chạy TLC tự động
 
-Giải nén [gói tái lập][repro] vào scratch, đặt [JAR TLC2 2.19][tlc] vào `tlc/`, dùng Java 17. SHA-256 JAR `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`.
+Tại root checkout, chạy `python3 tools/check_tlc.py`. Runner xác minh JAR TLC2 2.19 bằng SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`, sau đó kiểm baseline, mutant và witness theo `verification/tlc/expected.tsv`; chi tiết lệnh và giới hạn ở [quy trình tái chạy](tlc-model-verification.md). Workflow chạy theo pull request và manual dispatch, không có lịch định kỳ. Đây là kiểm tra tự động duy nhất của mục này; các probe và sơ đồ lịch sử bên dưới là riêng.
+
+### Probe và sơ đồ lịch sử (tách biệt)
+
+Các lệnh sau tái chạy fixture/probe và sơ đồ của [gói lịch sử][repro] tại checkout SHA `a782f24b5d6baf48f07b1b536e1aae18bbae70a6`; chúng **không** thuộc `tools/check_tlc.py` hay workflow TLC. Gói này chứa fixture tổng hợp và không chứa DB, credentials, transcript riêng hay Java binary.
+
+Từ root của gói đã giải nén, dùng checkout riêng cho probe và kiểm shape:
 
 ```sh
-cd tlc
-sha256sum tla2tools.jar
-python3 run.py > replay.tsv
-cd ..
 python3 probe_main.py "$CHECKOUT"
 "$CHECKOUT/kit/scripts/check-stage-handoff" --expect-operation publish local-publish.json
 ```
 
-So mã exit, invariant và số bước; trace đồng hạng không cần giống byte. `Bot.cfg`, `Proposal.cfg` và hai view tái tạo Mermaid bằng `/statechart` với thư mục output mới; lệnh đầy đủ trong gói. Chạy repo suite tại SHA pin với `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider`; kiểm status trước/sau.
+`probe_main.py` chỉ ghi vào temporary directory của hệ điều hành. Để dựng Mermaid bằng `/statechart`, dùng Java 17 và JAR TLC2 2.19 có SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`, đặt JAR vào `tlc/`, rồi chạy từ thư mục `tlc/`:
+
+```sh
+TLA2TOOLS="$PWD/tla2tools.jar" JAVA="$(command -v java)" <skill>/scripts/statechart HarnessV1.tla --config Proposal.cfg --view proposal-view.mjs --out proposal-replay
+```
+
+Dùng `Bot.cfg` với `view.mjs` để tái dựng sơ đồ Bot; mỗi lần chạy dùng thư mục output mới. Lệnh `/statechart` và các view thuộc gói lịch sử, không được gọi trong CI. Tại checkout SHA nói trên có thể chạy `PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider`; kiểm status trước và sau.
 
 <a id="arc-11"></a>
 
