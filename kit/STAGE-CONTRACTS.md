@@ -62,8 +62,11 @@ Required: `draft_ref` (ID and revision), `target` (object with `instance`,
 `namespace` and `role` references), stable deduplication `work_id`, and
 `grant_ref` for this exact publish or update.
 
-The checker validates shape only. Before sending, Setup or Evolve must
-link the original request at its authoritative source from the exact draft revision.
+The checker validates shape only. Before sending, Setup or Evolve must verify
+the request binding for the exact draft revision. For a new draft, link the
+original request at its authoritative source from the exact draft revision.
+For an older draft with no request link, use the existing authoritative binding
+described in the publish gate.
 Verify the request specifies create or update for that revision and, for
 update, binds the exact ticket and expected revision. Verify the owner's
 decision on any material split (H6) and the separate exact publish grant (H7).

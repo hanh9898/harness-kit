@@ -292,7 +292,10 @@ def test_publish_intake_reads_request_bound_to_exact_draft():
 
 
 def test_resumed_publish_accepts_an_authoritative_legacy_draft_binding():
+    handoff = " ".join(section(KIT / "STAGE-CONTRACTS.md", "Setup or Evolve → Implement: `publish`").split())
     publish = " ".join(section(IMPLEMENT / "WORK.md", "Publish or update").split())
+    assert "Before sending, Setup or Evolve must verify the request binding" in handoff
+    assert "For an older draft with no request link, use the existing authoritative binding described in the publish gate" in handoff
     assert "If an older draft has no request link" in publish
     assert "authoritative record that explicitly links the exact draft ID and revision to the original request" in publish
     assert "Reopen the original request itself" in publish
