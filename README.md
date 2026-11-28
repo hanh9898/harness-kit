@@ -166,6 +166,8 @@ python3 -m pytest -q -p no:cacheprovider
 
 See the [CLI contract](kit/CLI.md) for documented command flags, exit codes,
 output streams, write capability and error next steps.
+See [Troubleshooting by symptom](docs/troubleshooting.md) for project/source,
+host-route, helper-path and Library-read symptoms, with links to their owners.
 
 See [Contributing](CONTRIBUTING.md) for the development environment, checks,
 and pull-request gate.
