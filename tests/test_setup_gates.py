@@ -365,6 +365,13 @@ def test_design_ready_allows_children_to_be_skipped_with_their_parent(tmp_path, 
     result = run(TRANSITION, path)
     assert result.returncode == 0, result.stderr
 
+    child = "Coordination / Workflows"
+    record["confirmations"][0]["covered_paths"].append(child)
+    path, _ = write_record(tmp_path, record)
+    result = run(TRANSITION, path)
+    assert result.returncode == 1
+    assert f"missing branch outcome for confirmed child branch {child}" in result.stderr
+
 
 def test_design_ready_rejects_a_missing_branch_decision(tmp_path):
     record = base_record()
