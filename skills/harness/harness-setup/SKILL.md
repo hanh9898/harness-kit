@@ -10,7 +10,9 @@ an explicit request goes straight to Setup; otherwise offer only read-only
 research-backed choices before starting either phase.
 
 Use [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
-for questions, choices and results. Keep exact codes in the machine records.
+for questions, choices and results. Keep profile codes and internal mode names
+in machine records. If the scope is unclear, ask only for the scope and wait
+for the answer before asking anything else.
 
 Deliver a minimum working Harness and a usable continuation, not a fixed set
 of files. Setup owns the decision map and assignment verification; decision
@@ -72,6 +74,8 @@ identity state and effects. It writes nothing. A nonzero result means the scope
 is not usable: keep it undecided or correct the record before continuing.
 
 Choose Inspect, Advice or Apply from the request before probing prerequisites.
+To a person, describe these as reviewing the current setup, getting advice,
+or making changes.
 Default to Inspect if the requested mode is unclear. Apply must be explicit.
 Inspect and Advice never install or activate anything, even with a prior install grant.
 Apply does not itself authorize writes. Approval of the design is approval to
