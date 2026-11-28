@@ -10,6 +10,10 @@ For tool/integration effects, use [tool operations](../../../kit/TOOL-OPERATIONS
 
 ## Receive an implementation result
 
+If Implement returns an [in-session `Blocked` response](../harness-implement/WORK.md#execution-result),
+hold dependent verification and route the failed check to the next-step owner.
+Do not expect a v1 `result` for that effect.
+
 Accept [`result`](../../../kit/STAGE-CONTRACTS.md#implement--setup-or-evolve-result)
 v1 for the requested effect only. Match its assignment, target and
 effect/request ID to the authorized inputs and check the live claim. Open the
