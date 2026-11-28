@@ -1,6 +1,7 @@
 """Executable Setup preflight and transition gate contracts."""
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -195,6 +196,37 @@ def test_apply_without_the_effect_grant_stops_before_the_operation(tmp_path):
     assert result.returncode == 1
     assert "missing-effect-grant" in {row["id"] for row in report["blockers"]}
     assert not list(target.iterdir())
+
+
+@pytest.mark.parametrize(("evidence", "expected_exit"), [
+    pytest.param(None, 1, id="missing"),
+    pytest.param("", 1, id="empty"),
+    pytest.param("   ", 1, id="spaces"),
+    pytest.param("\t\n", 1, id="tab-and-newline"),
+    pytest.param("evidence:fixture-writer@1", 0, id="usable"),
+])
+def test_local_apply_writer_reference(monkeypatch, capsys, evidence, expected_exit):
+    def fixture_target(args, report):
+        report["target"] = args.target
+        report["signals"].append({"id": "external-writer-candidate"})
+        return True
+
+    main = runpy.run_path(str(PREFLIGHT))["main"]
+    monkeypatch.setitem(main.__globals__, "inspect_local_target", fixture_target)
+    argv = [
+        str(PREFLIGHT), "--target", "/fixture/setup", "--mode", "apply",
+        "--effect", "write-record=grant:fixture@1", "--json",
+    ]
+    if evidence is not None:
+        argv.extend(["--writer-evidence", evidence])
+    monkeypatch.setattr(sys, "argv", argv)
+
+    exit_code = main()
+    report = json.loads(capsys.readouterr().out)
+    assert exit_code == expected_exit, report
+    assert report["ready"] is (expected_exit == 0)
+    expected_blockers = ["external-writer-unverified"] if expected_exit else []
+    assert [blocker["id"] for blocker in report["blockers"]] == expected_blockers
 
 
 def test_deploy_overwrite_task_blocks_apply_until_writer_evidence_exists(tmp_path):

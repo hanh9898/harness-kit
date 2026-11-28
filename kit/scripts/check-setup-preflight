@@ -265,7 +265,7 @@ def check_local_apply(args, report):
             "next": "record evidence that the target is the intended writable work location, not an export or deploy copy",
         })
 
-    if "external-writer-candidate" in signal_ids and not args.writer_evidence:
+    if "external-writer-candidate" in signal_ids and not printable_reference(args.writer_evidence):
         report["blockers"].append({
             "id": "external-writer-unverified",
             "next": "record evidence that no cron, scheduler, CI or deploy task can overwrite the target during setup",
