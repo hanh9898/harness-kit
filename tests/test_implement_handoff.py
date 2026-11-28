@@ -17,6 +17,7 @@ SKILLS = ROOT / "skills/harness"
 IMPLEMENT = SKILLS / "harness-implement"
 LIBRARY = SKILLS / "harness-library"
 CHECKER = KIT / "scripts/check-stage-handoff"
+RESULT_FIXTURE = ROOT / "tests/fixtures/stage-handoffs/result.json"
 
 
 def section(path, heading):
@@ -240,6 +241,51 @@ def test_implement_keeps_destination_authority_and_reconciliation_separate():
     assert "Do not run in the background" in write
     assert "Inspect destination receipts, history and state before resuming" in write
     assert "Do not replay, reassign, close or roll back pending reconciliation" in write
+
+
+def test_pre_send_blocker_stays_outside_v1_result(tmp_path):
+    path = ROOT / "skills/overrides/harness-project-implement/SKILL.md"
+    override = " ".join(path.read_text(encoding="utf-8").split())
+    caller = section(IMPLEMENT / "WORK.md", "Execution result")
+    assert "in-session `Blocked` response to Harness Implement" in override, (
+        "the override must tell Harness Implement how it returns a pre-send blocker"
+    )
+    prior_to_result = " ".join(caller.partition("**After send:**")[0].split())
+    assert "in-session `Blocked` response to the caller" in prior_to_result
+    assert "Do not emit a v1 `result`" in override
+    assert "without emitting a v1 `result`" in prior_to_result
+    for detail in ("failed check", "available evidence", "no send occurred", "who owns the next step"):
+        assert detail in override and detail in prior_to_result
+    for document in ("SKILL.md", "EXECUTION.md"):
+        assert "(WORK.md#execution-result)" in (IMPLEMENT / document).read_text(encoding="utf-8")
+
+    # Change only the outcome of a valid post-send fixture to probe the v1 enum.
+    handoff = json.loads(RESULT_FIXTURE.read_text(encoding="utf-8"))
+    handoff["outcome"] = "Blocked"
+    path = tmp_path / "invalid-result.json"
+    path.write_text(json.dumps(handoff), encoding="utf-8")
+    checked = run(CHECKER, "--expect-operation", "result", path)
+    assert checked.returncode == 1
+    assert "result.outcome must be one of: Applied, Denied, Unknown" in checked.stderr
+
+
+def test_post_send_timeout_keeps_v1_unknown_without_receipt(tmp_path):
+    caller = section(IMPLEMENT / "WORK.md", "Execution result")
+    assert "**After send:** Return a v1" in caller
+    assert "preserve the attempt checkpoint" in caller
+
+    history = tmp_path / "destination-history.json"
+    history.write_text(json.dumps({"effect_id": "effect-55", "send_count": 1}), encoding="utf-8")
+    attempt = json.loads(history.read_text(encoding="utf-8"))
+    handoff = json.loads(RESULT_FIXTURE.read_text(encoding="utf-8"))
+    assert attempt["send_count"] == 1 and attempt["effect_id"] == handoff["effect_id"]
+    assert handoff["outcome"] == "Unknown" and "receipt_ref" not in handoff
+    handoff["history_ref"] = str(history)
+    path = tmp_path / "result.json"
+    path.write_text(json.dumps(handoff), encoding="utf-8")
+    checked = run(CHECKER, "--expect-operation", "result", path)
+    assert checked.returncode == 0, checked.stderr
+    assert checked.stdout == "OK: v1 result handoff shape is valid\n"
 
 
 def test_publish_entries_use_the_same_gate():

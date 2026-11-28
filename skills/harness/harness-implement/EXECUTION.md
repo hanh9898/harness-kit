@@ -8,9 +8,9 @@ cannot stand in for an execution binding or authority.
 
 Before sending, apply the [write boundary](WORK.md#write-boundary-and-reconciliation)
 to the one proposed effect. Stop if the current route, assignment, revision,
-applicable selection or grant cannot be verified. The override returns the
-effect outcome and evidence; Harness Implement handles the result, and the
-caller retains verification and closure.
+applicable selection or grant cannot be verified. Harness Implement handles
+the override's response using the [execution response contract](WORK.md#execution-result).
+Harness Implement's caller retains verification and closure.
 
 Choose supplemental methods only when needed and confirm their own routes
 and prerequisites.
