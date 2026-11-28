@@ -110,7 +110,7 @@ def test_show_by_name_case_insensitive(tmp_path):
 
 def test_show_unknown_id_fails_and_names_next_step(tmp_path):
     r = kit(tmp_path, "show", "Q99")
-    assert r.returncode != 0
+    assert r.returncode == 2
     assert "Q99" in r.stderr and "kit list" in r.stderr
     assert r.stdout == ""
 
@@ -118,14 +118,14 @@ def test_show_unknown_id_fails_and_names_next_step(tmp_path):
 def test_no_path_dumps_whole_store(tmp_path):
     for args in (["show"], ["show", "--all"], ["list", "--all"], ["dump"], []):
         r = kit(tmp_path, *args)
-        assert r.returncode != 0, args
+        assert r.returncode == 2, args
         assert "Detail A01" not in r.stdout and "Detail B01" not in r.stdout, args
 
 
 def test_show_refuses_pattern_matching_many(tmp_path):
     for q in ("*", "", "A", "Alpha"):
         r = kit(tmp_path, "show", q)
-        assert r.returncode != 0, q
+        assert r.returncode == 2, q
         assert "Detail" not in r.stdout, q
 
 
@@ -193,7 +193,7 @@ def test_pattern_row_without_summary(tmp_path):
 
 def test_pattern_unknown_fails_with_next_step():
     r = run(KIT_CLI, "show", "P99")
-    assert r.returncode != 0 and "kit list P" in r.stderr and r.stdout == ""
+    assert r.returncode == 3 and "kit list P" in r.stderr and r.stdout == ""
 
 
 def test_delegation_list_and_show_one_row_only():
@@ -210,7 +210,7 @@ def test_delegation_list_and_show_one_row_only():
 
 def test_delegation_unknown_fails_with_next_step():
     r = run(KIT_CLI, "show", "step9")
-    assert r.returncode != 0 and "kit list delegation" in r.stderr and r.stdout == ""
+    assert r.returncode == 3 and "kit list delegation" in r.stderr and r.stdout == ""
 
 
 def test_rules_list_gate_rules_first_and_show_one_rule(tmp_path):
@@ -228,7 +228,7 @@ def test_rules_list_gate_rules_first_and_show_one_rule(tmp_path):
     r = run(KIT_CLI, "--dir", root, "show", "1.01")
     assert r.returncode == 0 and "Quoted one" in r.stdout and "Rule plain two" not in r.stdout
     r = run(KIT_CLI, "--dir", root, "show", "9.99")
-    assert r.returncode != 0 and "kit list rules" in r.stderr
+    assert r.returncode == 2 and "kit list rules" in r.stderr
 
 
 def test_unknown_rule_topic_hint_lists_the_selected_catalog(tmp_path, monkeypatch):

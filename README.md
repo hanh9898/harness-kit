@@ -164,6 +164,9 @@ python3 -I tools/skill_budget.py --root . --dir skills --max-total 2500 --strict
 python3 -m pytest -q -p no:cacheprovider
 ```
 
+See the [CLI contract](kit/CLI.md) for documented command flags, exit codes,
+output streams, write capability and error next steps.
+
 See [Contributing](CONTRIBUTING.md) for the development environment, checks,
 and pull-request gate.
 

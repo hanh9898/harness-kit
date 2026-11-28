@@ -48,6 +48,9 @@ python3 -IB kit/scripts/kit show project-instructions
 
 Use the slug for new references. Former letter-number IDs are [read aliases](LIBRARY.md#upgrading-from-letter-number-piece-ids).
 
+See the [CLI contract](CLI.md) for output streams, exit codes and
+read/write behavior on success or error.
+
 See [catalog and Library retrieval](LIBRARY.md) for rule, pattern, and saved
 resource lookups.
 
