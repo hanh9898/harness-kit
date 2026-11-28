@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from conftest import KIT, run
 
 PREFLIGHT = KIT / "scripts/check-setup-preflight"
@@ -54,6 +56,104 @@ def fake_path(tmp_path, *, crontab=""):
 
 def snapshot(root):
     return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+BOT_TARGET = ["--bot-target", "devin:fixture-workspace/bot-fixture"]
+BOT_EVIDENCE = {
+    "--target-role-evidence": "evidence:fixture-bot-binding@1",
+    "--bot-config-evidence": "evidence:fixture-current-config@2",
+    "--writer-evidence": "evidence:fixture-native-writer@1",
+    "--effect": "configure-bot=grant:fixture-config@1",
+}
+
+
+def test_host_managed_bot_apply_without_a_directory_is_read_only(tmp_path):
+    env = fake_path(tmp_path)
+    marker = tmp_path / "ran-local-probe"
+    for probe in ("git", "crontab"):
+        executable = Path(env["PATH"]) / probe
+        executable.unlink(missing_ok=True)
+        executable.write_text(f"#!/bin/sh\n: > '{marker}'\n", encoding="utf-8")
+        executable.chmod(0o755)
+    before = snapshot(tmp_path)
+    before_paths = sorted(tmp_path.rglob("*"))
+
+    result, report = run_json(
+        PREFLIGHT, *BOT_TARGET, "--mode", "apply",
+        *(arg for pair in BOT_EVIDENCE.items() for arg in pair), env=env, cwd=tmp_path,
+    )
+
+    assert result.returncode == 0, report
+    assert report["target"] == BOT_TARGET[1]
+    assert report["target_kind"] == "host-managed-bot"
+    assert report["ready"] is True
+    assert report["blockers"] == []
+    assert report["effects"] == [{"name": "configure-bot", "grant_ref": "grant:fixture-config@1"}]
+    assert report["facts"] == {"missing_tools": []}
+    assert {signal["id"] for signal in report["signals"]} == {"host-evidence-refs-only"}
+    assert snapshot(tmp_path) == before
+    assert sorted(tmp_path.rglob("*")) == before_paths
+
+
+@pytest.mark.parametrize("mode", ["inspect", "advice"])
+def test_host_managed_bot_preview_needs_no_grant_or_apply_evidence(tmp_path, mode):
+    result, report = run_json(PREFLIGHT, *BOT_TARGET, "--mode", mode, cwd=tmp_path)
+
+    assert result.returncode == 0, report
+    assert report["ready"] is True
+    assert report["effects"] == []
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(("option", "replacement", "blocker"), [
+    ("--target-role-evidence", "", "target-role-unverified"),
+    ("--bot-config-evidence", None, "bot-config-unverified"),
+    ("--writer-evidence", " ", "external-writer-unverified"),
+    ("--effect", None, "missing-effect-grant"),
+    ("--effect", "configure-bot", "missing-effect-grant"),
+    ("--effect", "install-upstream=grant:fixture-install@1", "unsupported-bot-effect"),
+    ("--effect", "enable-trigger=grant:fixture-trigger@1", "unsupported-bot-effect"),
+    ("--effect", "wake-bot=grant:fixture-wake@1", "unsupported-bot-effect"),
+    ("--requires-tool", "fixture-missing-tool", "missing-tool"),
+])
+def test_host_managed_bot_apply_keeps_each_gate(tmp_path, option, replacement, blocker):
+    options = dict(BOT_EVIDENCE)
+    if replacement is None:
+        del options[option]
+    else:
+        options[option] = replacement
+
+    result, report = run_json(
+        PREFLIGHT, *BOT_TARGET, "--mode", "apply",
+        *(arg for pair in options.items() for arg in pair), env=fake_path(tmp_path), cwd=tmp_path,
+    )
+
+    assert result.returncode == 1, report
+    assert report["ready"] is False
+    assert [row["id"] for row in report["blockers"]] == [blocker]
+
+
+def test_host_managed_bot_cannot_use_a_local_target_at_the_same_time(tmp_path):
+    result = subprocess.run(
+        [sys.executable, "-I", str(PREFLIGHT), *BOT_TARGET, "--target", str(tmp_path), "--mode", "apply", "--json"],
+        capture_output=True, text=True, cwd=tmp_path,
+    )
+
+    assert result.returncode == 2
+    assert "not allowed with argument" in result.stderr
+    assert result.stdout == ""
+
+
+def test_local_preflight_still_requires_a_directory(tmp_path):
+    target = tmp_path / "target"
+    result, report = run_json(
+        PREFLIGHT, "--target", target, "--mode", "apply", "--effect", "write-record=grant:write@1",
+        cwd=tmp_path,
+    )
+
+    assert result.returncode == 1, report
+    assert [row["id"] for row in report["blockers"]] == ["target-missing"]
+    assert not target.exists()
 
 
 def test_missing_node_and_npx_block_an_apply_install_without_writing(tmp_path):

@@ -24,8 +24,8 @@ explicitly unverified until exercised under their actual grants.
 
 ## Target preflight before effects
 
-Before any Apply write, install, registration or activation, run the read-only
-preflight through the real skill directory:
+Before any Apply effect, run the read-only preflight through the real skill
+directory. Use `--target` for a filesystem destination:
 
 ```sh
 <skill-dir>/../../../kit/scripts/check-setup-preflight --target <target> --mode apply --effect <effect>=<grant-ref> --json
@@ -44,6 +44,34 @@ cron, scheduler entries, CI or deploy configuration that can write the target.
 If an overwrite writer is possible and cannot be ruled out, stop before the
 effect. Do not scan unrelated projects or the user's whole home to clear the
 check.
+
+### Host-managed Bot configuration
+
+For configuration stored by the host, use the canonical Bot reference, not a
+checkout, local draft or placeholder directory. Run a separate preflight for
+each filesystem destination in a mixed change. Inspect and Advice can use the
+intended Bot scope without Apply evidence and never authorize an effect.
+
+For Apply, read the exact Bot ID, workspace, owner and binding on the host.
+Read the effective configuration and expected revision for that same binding.
+Confirm the authorized native writer and how it protects against concurrent
+changes. Reopen the exact H19 configuration grant at its authority source.
+If any check fails, keep the Bot in preview; never substitute local evidence.
+
+```sh
+<skill-dir>/../../../kit/scripts/check-setup-preflight \
+  --bot-target "$BOT_REF" --mode apply \
+  --target-role-evidence "$BINDING_EVIDENCE_REF" \
+  --bot-config-evidence "$CONFIG_EVIDENCE_REF" \
+  --writer-evidence "$WRITER_EVIDENCE_REF" \
+  --effect "configure-bot=$H19_GRANT_REF" --json
+```
+
+This route accepts one `configure-bot` effect, not install, wake or trigger
+activation. It checks reference shapes and any required tools; it does not
+contact the host or validate evidence or authority. A successful report is
+not permission to write. Recheck the target, revision and grant at the
+[late-write gate](../harness-implement/WORK.md#write-boundary-and-reconciliation).
 
 ## Layouts to distinguish
 
