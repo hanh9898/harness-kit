@@ -6,8 +6,10 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import hashlib
+import json
 import os
 from pathlib import Path
+from pathlib import PurePosixPath
 import re
 import shutil
 import subprocess
@@ -18,10 +20,20 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_DIR = ROOT / "verification" / "tlc"
-MODEL = MODEL_DIR / "HarnessV1.tla"
-CONFIG = MODEL_DIR / "HarnessV1.cfg"
-EXPECTED = MODEL_DIR / "expected.tsv"
+BUNDLE_MANIFEST = ROOT / "verification" / "tlc" / "bundle-manifest.json"
+BUNDLE_MANIFEST_SHA256 = "86e0879d3d5eee281dbec14ae7704bce114423ced12bde395f041b6693d08305"
+MODEL_RELATIVE = "tlc/HarnessV1.tla"
+CONFIG_RELATIVE = "tlc/HarnessV1.cfg"
+EXPECTED_RELATIVE = "tlc/results.tsv"
+BUNDLE_FILE_PATHS = frozenset(
+    {
+        MODEL_RELATIVE,
+        CONFIG_RELATIVE,
+        "tlc/Bot.cfg",
+        "tlc/Proposal.cfg",
+        EXPECTED_RELATIVE,
+    }
+)
 TLC_URL = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
 TLC_VERSION = "TLC2 2.19 (revision 5a47802)"
 TLC_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
@@ -99,6 +111,13 @@ class Expectation:
     steps: int
 
 
+@dataclass(frozen=True)
+class Bundle:
+    model: Path
+    config: Path
+    expected: Path
+
+
 def build_cases() -> List[Case]:
     cases = [Case("baseline", "none", None)]
     cases.extend(Case(name, name, invariant) for name, invariant in MUTANTS.items())
@@ -106,9 +125,9 @@ def build_cases() -> List[Case]:
     return cases
 
 
-def load_expectations() -> Dict[str, Expectation]:
+def load_expectations(path: Path) -> Dict[str, Expectation]:
     expectations = {}
-    for line_number, line in enumerate(EXPECTED.read_text(encoding="utf-8").splitlines(), 1):
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         columns = line.split("\t")
         if len(columns) != 5:
             raise ValueError("expected.tsv line {} must have five tab-separated columns".format(line_number))
@@ -122,26 +141,83 @@ def load_expectations() -> Dict[str, Expectation]:
     return expectations
 
 
-def validate_manifest() -> Dict[str, Expectation]:
+def load_bundle_manifest() -> Dict[str, str]:
+    raw_manifest = BUNDLE_MANIFEST.read_bytes()
+    manifest_sha256 = hashlib.sha256(raw_manifest).hexdigest()
+    if manifest_sha256 != BUNDLE_MANIFEST_SHA256:
+        raise ValueError(
+            "bundle manifest SHA-256 mismatch: expected {}, got {}".format(BUNDLE_MANIFEST_SHA256, manifest_sha256)
+        )
+    try:
+        manifest = json.loads(raw_manifest.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError("bundle manifest is not valid UTF-8 JSON") from error
+    if not isinstance(manifest, dict) or manifest.get("format_version") != 1:
+        raise ValueError("unsupported bundle manifest format")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or set(files) != BUNDLE_FILE_PATHS:
+        raise ValueError("bundle manifest must pin exactly the five model, config, and result files")
+    for relative_path, expected_sha256 in files.items():
+        if not isinstance(expected_sha256, str) or re.fullmatch(r"[0-9a-f]{64}", expected_sha256) is None:
+            raise ValueError("bundle manifest has an invalid SHA-256 for {}".format(relative_path))
+    source_sha256 = manifest.get("source_archive_sha256")
+    if not isinstance(source_sha256, str) or re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None:
+        raise ValueError("bundle manifest has an invalid source archive SHA-256")
+    return files
+
+
+def verify_bundle_files(bundle_dir: Path, file_hashes: Dict[str, str]) -> Dict[str, Path]:
+    root = bundle_dir.expanduser().resolve()
+    if not root.is_dir():
+        raise ValueError("TLC bundle directory does not exist: {}".format(root))
+    verified = {}
+    for relative_path, expected_sha256 in file_hashes.items():
+        relative = PurePosixPath(relative_path)
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("invalid path in TLC bundle manifest: {}".format(relative_path))
+        path = root.joinpath(*relative.parts).resolve()
+        try:
+            path.relative_to(root)
+        except ValueError as error:
+            raise ValueError("TLC bundle file escapes its directory: {}".format(relative_path)) from error
+        if not path.is_file():
+            raise ValueError("TLC bundle file is missing: {}".format(relative_path))
+        actual_sha256 = sha256_file(path)
+        if actual_sha256 != expected_sha256:
+            raise ValueError(
+                "TLC bundle SHA-256 mismatch for {}: expected {}, got {}".format(
+                    relative_path, expected_sha256, actual_sha256
+                )
+            )
+        verified[relative_path] = path
+    return verified
+
+
+def verify_bundle(bundle_dir: Path) -> Bundle:
+    files = verify_bundle_files(bundle_dir, load_bundle_manifest())
+    return Bundle(files[MODEL_RELATIVE], files[CONFIG_RELATIVE], files[EXPECTED_RELATIVE])
+
+
+def validate_manifest(bundle: Bundle) -> Dict[str, Expectation]:
     cases = build_cases()
-    expectations = load_expectations()
+    expectations = load_expectations(bundle.expected)
     case_names = {case.name for case in cases}
     if len(MUTANTS) != 34 or len(WITNESSES) != 14:
         raise ValueError("the TLC suite must contain 34 mutants and 14 witnesses")
     if len(cases) != 49 or set(expectations) != case_names:
-        raise ValueError("expected.tsv must describe the baseline, every mutant, and every witness")
+        raise ValueError("results.tsv must describe the baseline, every mutant, and every witness")
 
-    config_invariants = set(CONFIG.read_text(encoding="utf-8").split("INVARIANTS", 1)[1].split())
+    config_invariants = set(bundle.config.read_text(encoding="utf-8").split("INVARIANTS", 1)[1].split())
     if len(config_invariants) != 34:
         raise ValueError("HarnessV1.cfg must check all 34 baseline invariants")
-    defined_operators = set(re.findall(r"(?m)^([A-Za-z][A-Za-z0-9_]*)\s*==", MODEL.read_text(encoding="utf-8")))
+    defined_operators = set(re.findall(r"(?m)^([A-Za-z][A-Za-z0-9_]*)\s*==", bundle.model.read_text(encoding="utf-8")))
 
     for case in cases:
         expected = expectations[case.name]
         expected_return_code = 0 if case.name == "baseline" else 12
         expected_invariant = case.invariant or "-"
         if expected.return_code != expected_return_code or expected.invariant != expected_invariant:
-            raise ValueError("expected.tsv disagrees with case definition for {}".format(case.name))
+            raise ValueError("results.tsv disagrees with case definition for {}".format(case.name))
         if case.name == "baseline" and expected.steps != 0:
             raise ValueError("baseline must have zero trace steps")
         if case.name != "baseline" and expected.steps < 1:
@@ -203,7 +279,7 @@ def find_java() -> str:
     return java
 
 
-def run_case(case: Case, java: str, jar: Path, base_config: str, workspace: Path) -> Tuple[Case, int, str]:
+def run_case(case: Case, java: str, jar: Path, base_config: str, model: Path, workspace: Path) -> Tuple[Case, int, str]:
     config_path = workspace / "{}.cfg".format(case.name)
     config_path.write_text(render_config(base_config, case), encoding="utf-8")
     java_temporary = java_temp_directory(case, workspace)
@@ -222,9 +298,9 @@ def run_case(case: Case, java: str, jar: Path, base_config: str, workspace: Path
             str(workspace / ("state-" + case.name)),
             "-config",
             str(config_path),
-            "HarnessV1.tla",
+            model.name,
         ],
-        cwd=str(MODEL_DIR),
+        cwd=str(model.parent),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
@@ -259,19 +335,24 @@ def check_case(case: Case, return_code: int, output: str, expected: Expectation)
 
     trace = " > ".join(state_names)
     if not trace:
-        trace = next((line.strip() for line in output.splitlines() if "states generated" in line), "-")
+        summaries = [
+            line.strip()
+            for line in output.splitlines()
+            if re.search(r"\b\d+ states generated,\s+\d+ distinct states\b", line)
+        ]
+        trace = summaries[-1] if summaries else "-"
     return case.name, return_code, actual_invariant, steps, trace
 
 
-def run_suite(jar: Path, java: str, expectations: Dict[str, Expectation]) -> None:
-    base_config = CONFIG.read_text(encoding="utf-8")
+def run_suite(jar: Path, java: str, expectations: Dict[str, Expectation], bundle: Bundle) -> None:
+    base_config = bundle.config.read_text(encoding="utf-8")
     cases = build_cases()
     with tempfile.TemporaryDirectory(prefix="harness-kit-tlc-") as temporary:
         workspace = Path(temporary)
         with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(cases))) as workers:
             results = list(
                 workers.map(
-                    lambda case: run_case(case, java, jar, base_config, workspace),
+                    lambda case: run_case(case, java, jar, base_config, bundle.model, workspace),
                     cases,
                 )
             )
@@ -290,13 +371,23 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=os.environ.get("TLA2TOOLS_JAR"),
         help="use a local TLC JAR (it must match the pinned SHA-256); downloads the pinned JAR by default",
     )
+    parser.add_argument(
+        "--bundle-dir",
+        default=os.environ.get("TLC_BUNDLE_DIR"),
+        help="directory containing the five owner-supplied, SHA-256-pinned TLC input files",
+    )
     arguments = parser.parse_args(argv)
     try:
-        expectations = validate_manifest()
+        if not arguments.bundle_dir:
+            raise ValueError(
+                "owner-supplied TLC bundle is required; pass --bundle-dir or set TLC_BUNDLE_DIR"
+            )
+        bundle = verify_bundle(Path(arguments.bundle_dir))
+        expectations = validate_manifest(bundle)
         java = find_java()
         with tempfile.TemporaryDirectory(prefix="harness-kit-tlc-jar-") as temporary:
             jar = acquire_jar(arguments.jar, Path(temporary))
-            run_suite(jar, java, expectations)
+            run_suite(jar, java, expectations, bundle)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         print("TLC verification failed: {}".format(error), file=sys.stderr)
         return 1

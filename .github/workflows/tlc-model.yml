@@ -25,5 +25,5 @@ jobs:
           "$RUNNER_TEMP/tlc-model/bin/python" -m pip install pytest==8.4.2
       - name: Check TLC runner contract
         run: "$RUNNER_TEMP/tlc-model/bin/python" -m pytest -q tests/test_tlc_model_verification.py
-      - name: Verify invariants, mutants, and witnesses
-        run: python3 tools/check_tlc.py
+      - name: Verify owner-supplied invariants, mutants, and witnesses
+        run: python3 tools/check_tlc.py --bundle-dir "$RUNNER_TEMP/tlc-model-bundle"

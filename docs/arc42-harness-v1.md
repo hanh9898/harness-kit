@@ -362,7 +362,7 @@ Mỗi sơ đồ bàn giao nguồn `.puml`, bản `.svg`, `.png` và bản xem `.
 
 **Kết luận:** TLC đạt các bất biến của mô hình hữu hạn; probe trên [main a782f24][main] tái hiện Library tạo WAL/SHM khi đọc. **Chưa qualify native B8.** Không sửa checkout, mở PR, cài upstream, tạo Bot hay bật trigger.
 
-[Kiến trúc](#arc-1) giữ biên, ownership và vai trò người dùng. [RFC kỹ thuật](rfc-harness-v1-detail.md) giữ hợp đồng và kế hoạch. Model TLC, cấu hình và ma trận kỳ vọng hiện được kiểm tra trong repo; xem [quy trình tái chạy](tlc-model-verification.md). Gói nguồn lịch sử [repro] có SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`. Fixture là dữ liệu tổng hợp.
+[Kiến trúc](#arc-1) giữ biên, ownership và vai trò người dùng. [RFC kỹ thuật](rfc-harness-v1-detail.md) giữ hợp đồng và kế hoạch. Hash manifest cho model TLC, cấu hình và ma trận kỳ vọng nằm trong repo; xem [quy trình tái chạy](tlc-model-verification.md). Các input phải do owner cung cấp; archive lịch sử có SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`. Fixture là dữ liệu tổng hợp.
 
 
 | Mức | Kết quả | Không suy ra |
@@ -402,11 +402,11 @@ TLC kiểm thứ tự và biên effect, **không** chấm độ hữu ích, số
 
 ### Tái chạy TLC tự động
 
-Tại root checkout, chạy `python3 tools/check_tlc.py`. Runner xác minh JAR TLC2 2.19 bằng SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`, sau đó kiểm baseline, mutant và witness theo `verification/tlc/expected.tsv`; chi tiết lệnh và giới hạn ở [quy trình tái chạy](tlc-model-verification.md). Workflow chạy theo pull request và manual dispatch, không có lịch định kỳ. Đây là kiểm tra tự động duy nhất của mục này; các probe và sơ đồ lịch sử bên dưới là riêng.
+Với bundle do owner cung cấp, tại root checkout chạy `python3 tools/check_tlc.py --bundle-dir /path/to/owner-supplied-bundle`. Runner kiểm manifest và SHA-256 của từng model/config/result trước khi xác minh JAR TLC2 2.19 (`936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88`), sau đó kiểm baseline, mutant và witness; chi tiết ở [quy trình tái chạy](tlc-model-verification.md). Workflow chạy theo pull request và manual dispatch, không có lịch định kỳ; nếu bundle không được cung cấp, bước TLC thất bại tường minh. Đây là kiểm tra tự động duy nhất của mục này; các probe và sơ đồ lịch sử bên dưới là riêng.
 
 ### Probe và sơ đồ lịch sử (tách biệt)
 
-Các lệnh sau tái chạy fixture/probe và sơ đồ của [gói lịch sử][repro] tại checkout SHA `a782f24b5d6baf48f07b1b536e1aae18bbae70a6`; chúng **không** thuộc `tools/check_tlc.py` hay workflow TLC. Gói này chứa fixture tổng hợp và không chứa DB, credentials, transcript riêng hay Java binary.
+Các lệnh sau tái chạy fixture/probe và sơ đồ của gói lịch sử tại checkout SHA `a782f24b5d6baf48f07b1b536e1aae18bbae70a6`; cần archive do owner cung cấp, SHA-256 `0a5d545e4b0b9e37db6b04714c63759426ab59386a3335c46ed745466c661fb9`. Chúng **không** thuộc `tools/check_tlc.py` hay workflow TLC. Gói này chứa fixture tổng hợp và không chứa DB, credentials, transcript riêng hay Java binary.
 
 Từ root của gói đã giải nén, dùng checkout riêng cho probe và kiểm shape:
 
@@ -495,7 +495,6 @@ Thiếu fence, receipt hoặc ACL → Blocked/đường thủ công được duy
 [b7a]: https://github.com/hanh9898/harness-kit/pull/100
 
 [b7a-head]: https://github.com/hanh9898/harness-kit/commit/3fd6cb489f875960a816ac42941828ff508904fa
-[repro]: https://app.devin.ai/attachments/1cd0b4f7-51c4-4d12-867d-eff04d1ffd23/v1-verification-repro.zip
 [tlc]: https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
 [interrogate]: https://app.devin.ai/attachments/2b535a44-ad55-4357-a23f-2f36544cdc2e/harness-v1-interrogate.md
 [devin-bots]: https://docs.devin.ai/work-with-devin/bots
