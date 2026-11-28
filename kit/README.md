@@ -23,7 +23,7 @@ directly. The historical generator does not overwrite the maintained catalog.
 
 | File | What it holds | Rows |
 |---|---|---|
-| `legos.csv` | Pieces (columns in [COLUMNS.md](COLUMNS.md)) | 191 |
+| `legos.csv` | Pieces (columns in [COLUMNS.md](COLUMNS.md)) | 192 |
 | `piece-aliases.csv` | Former piece IDs and their canonical slugs | 169 |
 | `groups.csv` | Group letter and name of the pieces; `scripts/kit list` prints both | 14 |
 | `rules.csv` | Rules for skills, agent documents, prompts, configuration, workflow, tools, testing | 219 |
