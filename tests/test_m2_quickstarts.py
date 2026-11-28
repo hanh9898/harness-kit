@@ -81,8 +81,10 @@ def test_devin_inspect_leaves_project_untouched(devin_project):
 def test_devin_readme_quickstart_from_empty_project(devin_project):
     remote, project, revision = devin_project
     readme = (ROOT / "README.md").read_text()
-    section = readme.split("### Devin:", 1)[1].split("\n### ", 1)[0]
-    clone, preview, apply = re.findall(r"```sh\n(.*?)\n```", section, re.DOTALL)
+    preparation = readme.split("## Install for your harness", 1)[1].split("\n### ", 1)[0]
+    devin = readme.split("### Devin:", 1)[1].split("\n### ", 1)[0]
+    clone, verify = re.findall(r"```sh\n(.*?)\n```", preparation, re.DOTALL)
+    preview, apply = re.findall(r"```sh\n(.*?)\n```", devin, re.DOTALL)
     env = {key: value for key, value in os.environ.items() if key not in {"KIT", "KIT_COMMIT", "PROJECT"}}
     env.update(
         GIT_CONFIG_COUNT="1",
@@ -93,7 +95,7 @@ def test_devin_readme_quickstart_from_empty_project(devin_project):
     assert not checkout.exists()
     assert not list(project.iterdir())
     result = subprocess.run(
-        ["sh", "-ec", f"{clone}\ntest ! -e .devin\n{preview}\ntest ! -e .devin\ncd ..\n{apply}\ntest ! -e .devin"],
+        ["sh", "-ec", f"{clone}\n{verify}\ntest ! -e .devin\n{preview}\ntest ! -e .devin\ncd ..\n{apply}\ntest ! -e .devin"],
         cwd=project, env=env, text=True, capture_output=True,
     )
     assert result.returncode == 0, result.stderr
@@ -313,7 +315,7 @@ def check_entry(observed, expected):
             raise ValueError(field)
 
 
-@pytest.mark.parametrize("host", ["devin", "pi", "claude-code", "codex"])
+@pytest.mark.parametrize("host", ["devin", "pi", "claude-code", "codex", "codex-links"])
 def test_pinned_host_fixture_keeps_internal_routes_out_of_default_inventory(devin_project, host):
     checkout, project, commit = devin_project
     skills = checkout / "skills"
@@ -322,9 +324,7 @@ def test_pinned_host_fixture_keeps_internal_routes_out_of_default_inventory(devi
         applied = bootstrap_devin(checkout, project, commit)
         assert applied.returncode == 0, applied.stderr
         inventory_root = project / ".devin" / "skills"
-    elif host in {"pi", "claude-code"}:
-        manifest = "package.json" if host == "pi" else ".claude-plugin/plugin.json"
-    else:
+    elif host == "codex-links":
         inventory_root = project / ".agents" / "skills"
         inventory_root.mkdir(parents=True)
         for exact_id in HARNESS_IDS:
@@ -333,11 +333,18 @@ def test_pinned_host_fixture_keeps_internal_routes_out_of_default_inventory(devi
             )
 
     def inventory():
-        if host in {"devin", "codex"}:
+        if host in {"devin", "codex-links"}:
             paths = inventory_root.iterdir()
+        elif host == "pi":
+            package = json.loads((checkout / "package.json").read_text())
+            paths = map(checkout.joinpath, package["pi"]["skills"])
         else:
-            package = json.loads((checkout / manifest).read_text())
-            paths = map(checkout.joinpath, (package["pi"] if host == "pi" else package)["skills"])
+            marketplace = json.loads((checkout / ".claude-plugin/marketplace.json").read_text())
+            plugin, = marketplace["plugins"]
+            plugin_root = checkout / plugin["source"]
+            manifest = json.loads((plugin_root / ".claude-plugin/plugin.json").read_text())
+            assert (marketplace["name"], plugin["name"], manifest["name"]) == ("harness-kit",) * 3
+            paths = map(plugin_root.joinpath, manifest["skills"])
         return {path.name: path for path in paths}
 
     def read(exact_id, source, origin=project):
@@ -367,7 +374,7 @@ def test_pinned_host_fixture_keeps_internal_routes_out_of_default_inventory(devi
         assert source.resolve() == checkout / relative
         if host == "devin":
             expected_source = project / ".devin" / "skills" / exact_id / "SKILL.md"
-        elif host == "codex":
+        elif host == "codex-links":
             expected_source = project / ".agents" / "skills" / exact_id / "SKILL.md"
         else:
             expected_source = checkout / relative
