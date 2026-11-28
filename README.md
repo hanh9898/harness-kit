@@ -98,8 +98,12 @@ needs a canonical ticket, a verified route, and authority at the effect target.
 
 ## Check the source
 
-Run these checks from the root of the checkout. Install pytest in your
-Python environment first.
+Run these checks from the root of the checkout. Install pytest and the pinned
+Markdown parser dependency with:
+
+```sh
+python3 -m pip install pytest -r requirements-markdown-links.txt
+```
 
 ```sh
 python3 -I tools/check_boundary.py --strict

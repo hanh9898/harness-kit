@@ -10,7 +10,6 @@ from tools.check_markdown_links import (
     links_in,
     main,
     markdown_files,
-    markdown_prose,
 )
 
 
@@ -60,7 +59,42 @@ def test_link_checker_ignores_code_comments_and_external_urls():
 [external](https://example.com/missing.md)
     """
     assert list(links_in(text)) == [("README.md", 1), ("https://example.com/missing.md", 10)]
-    assert "[missing](missing.md" in markdown_prose(text)
+
+
+def test_markdown_parser_handles_nested_wrapped_labels_and_link_titles():
+    assert list(links_in("[outer [inner [deep]]](target.md \"title\")\n")) == [
+        ("target.md", 1)
+    ]
+
+
+def test_markdown_parser_ignores_indented_and_blockquote_fences_and_multiline_code():
+    text = """[good](README.md)
+
+    ```md
+    [hidden](indent.md)
+    ```
+
+> ```md
+> [hidden](quote.md)
+> ```
+
+`inline code
+[hidden](span.md)
+continues`
+
+``code with ` a delimiter
+[hidden](multitick.md)
+continues``
+
+<!--
+```
+[hidden](comment.md)
+-->
+
+`<!-- not an HTML comment -->`
+[visible](visible.md)
+"""
+    assert [target for target, _ in links_in(text)] == ["README.md", "visible.md"]
 
 
 def test_link_checker_supports_images_balanced_destinations_and_references():
@@ -87,6 +121,35 @@ def test_link_checker_rejects_malformed_destinations_and_unescapes_punctuation(t
     assert check_links(root) == []
 
 
+def test_empty_destination_is_reported(tmp_path):
+    root = stage_fixture(tmp_path, {"source.md": "[blank](   )\n"})
+    issues = check_links(root)
+    assert [(issue.target, issue.reason) for issue in issues] == [("", "empty link destination")]
+
+
+def test_root_relative_destination_stays_inside_repository(tmp_path):
+    root = stage_fixture(
+        tmp_path,
+        {"source.md": "[root](/README.md#home)\n", "README.md": "# Home\n"},
+    )
+    assert check_links(root) == []
+
+
+def test_duplicate_reference_uses_first_definition_and_unescapes_destination(tmp_path):
+    root = stage_fixture(
+        tmp_path,
+        {
+            "source.md": "[manual]\n\n[manual]: first\\(copy\\).md\n[manual]: second.md\n",
+            "first(copy).md": "# First\n",
+            "second.md": "# Second\n",
+        },
+    )
+    assert list(links_in((root / "source.md").read_text(encoding="utf-8"))) == [
+        ("first(copy).md", 1)
+    ]
+    assert check_links(root) == []
+
+
 def test_heading_anchors_use_visible_text_and_ignore_fake_headings():
     text = """# [Visible `code`](raw(target).md)
 
@@ -100,6 +163,30 @@ Setext `heading`
 ----------------
 """
     assert heading_anchors(text) == {"visible-code", "setext-heading"}
+    assert heading_anchors('<!-- <a id="comment-anchor"></a> -->\n') == set()
+    assert "inside-code" not in heading_anchors('# `<a id="inside-code"></a>`\n')
+
+
+def test_fenced_and_commented_headings_do_not_satisfy_fragments(tmp_path):
+    root = stage_fixture(
+        tmp_path,
+        {
+            "source.md": "[fenced](target.md#fenced) [comment](target.md#comment)\n",
+            "target.md": "```md\n# Fenced\n```\n\n<!-- # Comment -->\n",
+        },
+    )
+    assert [(issue.target, issue.reason) for issue in check_links(root)] == [
+        ("target.md#fenced", "anchor does not exist"),
+        ("target.md#comment", "anchor does not exist"),
+    ]
+
+
+def test_wrapped_setext_heading_slug_uses_inline_text_and_decoded_entities():
+    text = """A wrapped heading with *emphasis*
+and &amp; [label](ignored-target.md)
+------------------------------------
+"""
+    assert heading_anchors(text) == {"a-wrapped-heading-with-emphasis-and--label"}
 
 
 def test_heading_anchors_preserve_literal_link_syntax_in_inline_code():
@@ -132,6 +219,14 @@ def test_link_checker_reports_missing_targets_and_anchors(tmp_path, capsys):
     output = capsys.readouterr()
     assert "2 broken Markdown link(s)" in output.err
     assert "target does not exist" in output.out
+
+
+def test_deleted_tracked_markdown_source_is_reported_without_traceback(tmp_path):
+    root = stage_fixture(tmp_path, {"source.md": "# Source\n"})
+    (root / "source.md").unlink()
+    issues = check_links(root)
+    assert len(issues) == 1
+    assert issues[0].reason.startswith("tracked source cannot be read:")
 
 
 def test_heading_anchors_disambiguate_duplicate_headings():

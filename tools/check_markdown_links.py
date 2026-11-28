@@ -1,9 +1,9 @@
 """Validate tracked Markdown links and anchors in the repository.
 
-Only Markdown paths in Git's index are scanned, so staged additions are included
-and unrelated untracked files are not. Fragments are checked for Markdown files
-and for a directory's ``README.md`` when present; fragments on other file types
-are skipped because their anchors are outside this checker's scope.
+Git's index determines which Markdown paths to scan, while file contents come
+from the working tree. Fragments are checked for Markdown targets and a
+directory's ``README.md`` when present; fragments on other file types are
+outside this checker's scope.
 """
 
 from __future__ import annotations
@@ -16,20 +16,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from markdown_it import MarkdownIt
 
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+
+MARKDOWN = MarkdownIt("commonmark")
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
-INLINE_CODE = re.compile(r"(?<!`)`+[^`\n]+?`+(?!`)")
-INLINE_LINK_START = re.compile(r"!?\[[^\]\n]+\]\(")
-REFERENCE_DEFINITION = re.compile(r"^ {0,3}\[([^]\n]+)\]:\s*(<[^>\n]+>|\S+)", re.M)
-REFERENCE_LINK = re.compile(r"!?\[([^]\n]+)\]\[([^]\n]*)\]")
-REFERENCE_SHORTCUT = re.compile(r"(?<![!])\[([^]\n]+)\](?!\s*(?:\(|\[|:))")
 HTML_ANCHOR = re.compile(r'<a\s+(?:id|name)=["\']([^"\']+)["\']\s*>', re.I)
-ESCAPABLE_PUNCTUATION = {
-    character
-    for start, end in ((33, 47), (58, 64), (91, 96), (123, 126))
-    for character in (chr(code) for code in range(start, end + 1))
-}
 
 
 @dataclass(frozen=True)
@@ -43,162 +35,61 @@ class LinkIssue:
         return f"{self.source}:{self.line}: {self.target!r}: {self.reason}"
 
 
-def markdown_prose(text: str) -> str:
-    """Return Markdown outside fenced code and HTML comments.
-
-    Inline code is retained so its visible text contributes to heading slugs;
-    link extraction masks it separately.
-    """
-    lines: list[str] = []
-    fence: str | None = None
-    for line in text.splitlines():
-        marker = FENCE.fullmatch(line)
-        if fence is None:
-            if marker:
-                fence = marker[1]
-                lines.append("")
-            else:
-                lines.append(line)
-        elif marker and marker[1].startswith(fence) and not marker[2].strip():
-            fence = None
-            lines.append("")
-        else:
-            lines.append("")
-    return HTML_COMMENT.sub(lambda match: "\n" * match.group().count("\n"), "\n".join(lines))
-
-
-def _without_inline_code(text: str) -> str:
-    return INLINE_CODE.sub(lambda match: " " * len(match.group()), text)
-
-
-def _unescape_destination(target: str) -> str:
-    result: list[str] = []
-    cursor = 0
-    while cursor < len(target):
-        if target[cursor] == "\\" and cursor + 1 < len(target) and target[cursor + 1] in ESCAPABLE_PUNCTUATION:
-            result.append(target[cursor + 1])
-            cursor += 2
-        else:
-            result.append(target[cursor])
-            cursor += 1
-    return "".join(result)
-
-
-def _parse_inline_target(text: str, start: int) -> tuple[str, int] | None:
-    """Parse a destination after ``[label](``, including balanced parentheses."""
-    if start >= len(text):
-        return None
-    if text[start] == "<":
-        end = text.find(">", start + 1)
-        if end < 0:
-            return None
-        target, cursor = _unescape_destination(text[start + 1:end]), end + 1
-        close = text.find(")", cursor)
-        return (target, close + 1) if close >= 0 else None
-
-    cursor, depth = start, 0
-    while cursor < len(text):
-        char = text[cursor]
-        if char == "\\" and cursor + 1 < len(text):
-            cursor += 2
-            continue
-        if char == "(":
-            depth += 1
-        elif char == ")":
-            if depth == 0:
-                return _unescape_destination(text[start:cursor]), cursor + 1
-            depth -= 1
-        elif char.isspace() and depth == 0:
-            close = text.find(")", cursor)
-            if close < 0:
-                return None
-            return _unescape_destination(text[start:cursor]), close + 1
-        cursor += 1
-    return None
-
-
-def _inline_links(text: str):
-    prose = _without_inline_code(markdown_prose(text))
-    for match in INLINE_LINK_START.finditer(prose):
-        parsed = _parse_inline_target(prose, match.end())
-        if parsed is not None:
-            target, end = parsed
-            yield target, prose.count("\n", 0, match.start()) + 1, match.start(), end
-
-
-def _heading_text(text: str) -> str:
-    """Keep visible Markdown heading text while dropping link destinations."""
-    code_spans: list[str] = []
-
-    def protect_code(match: re.Match[str]) -> str:
-        code_spans.append(match.group()[1:-1])
-        return f"\x00{len(code_spans) - 1}\x00"
-
-    text = INLINE_CODE.sub(protect_code, text)
-    result: list[str] = []
-    cursor = 0
-    for match in INLINE_LINK_START.finditer(text):
-        parsed = _parse_inline_target(text, match.end())
-        if parsed is None:
-            continue
-        _, end = parsed
-        label_start = match.start() + (1 if text[match.start()] == "!" else 0) + 1
-        label_end = text.find("]", label_start)
-        result.append(text[cursor:label_start])
-        result.append(text[label_start:label_end])
-        cursor = end
-    result.append(text[cursor:])
-    visible = "".join(result)
-    visible = re.sub(r"!?\[([^]\n]+)\]\[[^]\n]*\]", r"\1", visible)
-    visible = re.sub(r"<[^>]+>", "", visible)
-    visible = visible.replace("`", "")
-    for index, code in enumerate(code_spans):
-        visible = visible.replace(f"\x00{index}\x00", code)
-    return visible
-
-
-def heading_anchors(text: str) -> set[str]:
-    prose = markdown_prose(text)
-    anchors: set[str] = set()
-    lines = prose.splitlines()
-    headings: list[str] = []
-    for index, line in enumerate(lines):
-        match = re.match(r"^ {0,3}#{1,6} +(.+?) *#* *$", line)
-        if match:
-            headings.append(match.group(1))
-        elif index and line.strip() and re.fullmatch(r" {0,3}(?:=+|-+)\s*", line):
-            previous = lines[index - 1]
-            if previous.strip():
-                headings.append(previous.strip())
-    for heading in headings:
-        slug = re.sub(r"[^\w -]", "", _heading_text(heading).casefold()).replace(" ", "-")
-        candidate = slug
-        suffix = 0
-        while candidate in anchors:
-            suffix += 1
-            candidate = f"{slug}-{suffix}"
-        anchors.add(candidate)
-    anchors.update(HTML_ANCHOR.findall(prose))
-    return anchors
+def _line(token) -> int:
+    return token.map[0] + 1 if token.map else 1
 
 
 def links_in(text: str):
-    prose = _without_inline_code(markdown_prose(text))
-    definitions = {
-        " ".join(label.casefold().split()): target.strip("<>")
-        for label, target in REFERENCE_DEFINITION.findall(prose)
-    }
-    for target, line, _, _ in _inline_links(text):
-        yield target, line
-    for match in REFERENCE_LINK.finditer(prose):
-        label, reference = match.groups()
-        target = definitions.get(" ".join((reference or label).casefold().split()))
-        if target is not None:
-            yield target, prose.count("\n", 0, match.start()) + 1
-    for match in REFERENCE_SHORTCUT.finditer(prose):
-        target = definitions.get(" ".join(match.group(1).casefold().split()))
-        if target is not None:
-            yield target, prose.count("\n", 0, match.start()) + 1
+    """Yield local link and image destinations with their source line."""
+    for token in MARKDOWN.parse(text):
+        if token.type != "inline":
+            continue
+        for child in token.children or ():
+            if child.type == "link_open":
+                yield child.attrGet("href") or "", _line(token)
+            elif child.type == "image":
+                yield child.attrGet("src") or "", _line(token)
+
+
+def _inline_text(token) -> str:
+    pieces: list[str] = []
+    for child in token.children or ():
+        if child.type in {"text", "code_inline"}:
+            pieces.append(child.content)
+        elif child.type in {"softbreak", "hardbreak"}:
+            pieces.append(" ")
+        elif child.type == "image":
+            pieces.append(child.content)
+    return "".join(pieces)
+
+
+def _github_slug(text: str) -> str:
+    return re.sub(r"[^\w -]", "", text.lower()).replace(" ", "-")
+
+
+def _html_anchors(text: str) -> set[str]:
+    return set(HTML_ANCHOR.findall(HTML_COMMENT.sub("", text)))
+
+
+def heading_anchors(text: str) -> set[str]:
+    anchors: set[str] = set()
+    tokens = MARKDOWN.parse(text)
+    for index, token in enumerate(tokens):
+        if token.type == "heading_open" and index + 1 < len(tokens):
+            slug = _github_slug(_inline_text(tokens[index + 1]))
+            candidate = slug
+            suffix = 0
+            while candidate in anchors:
+                suffix += 1
+                candidate = f"{slug}-{suffix}"
+            anchors.add(candidate)
+        elif token.type == "html_block":
+            anchors.update(_html_anchors(token.content))
+        elif token.type == "inline":
+            for child in token.children or ():
+                if child.type == "html_inline":
+                    anchors.update(_html_anchors(child.content))
+    return anchors
 
 
 def markdown_files(root: Path) -> list[Path]:
@@ -216,18 +107,31 @@ def check_links(root: Path) -> list[LinkIssue]:
     issues: list[LinkIssue] = []
     anchor_cache: dict[Path, set[str]] = {}
     for source in markdown_files(root):
-        for target, line in links_in(source.read_text(encoding="utf-8")):
+        source_relative = source.relative_to(root)
+        try:
+            text = source.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            issues.append(LinkIssue(source_relative, 1, str(source_relative), f"tracked source cannot be read: {exc}"))
+            continue
+        for target, line in links_in(text):
+            if not target.strip():
+                issues.append(LinkIssue(source_relative, line, target, "empty link destination"))
+                continue
             parsed = urlsplit(target)
             if parsed.scheme or parsed.netloc:
                 continue
-            destination = (source.parent / unquote(parsed.path)).resolve() if parsed.path else source.resolve()
+            path = unquote(parsed.path)
+            if path.startswith("/"):
+                destination = (root / path.lstrip("/")).resolve()
+            else:
+                destination = (source.parent / path).resolve() if path else source.resolve()
             try:
                 destination.relative_to(root)
             except ValueError:
-                issues.append(LinkIssue(source.relative_to(root), line, target, "resolves outside repository"))
+                issues.append(LinkIssue(source_relative, line, target, "resolves outside repository"))
                 continue
             if not destination.exists():
-                issues.append(LinkIssue(source.relative_to(root), line, target, "target does not exist"))
+                issues.append(LinkIssue(source_relative, line, target, "target does not exist"))
                 continue
             if parsed.fragment:
                 anchor_target = destination
@@ -241,7 +145,7 @@ def check_links(root: Path) -> list[LinkIssue]:
                 if anchor_target not in anchor_cache:
                     anchor_cache[anchor_target] = heading_anchors(anchor_target.read_text(encoding="utf-8"))
                 if unquote(parsed.fragment) not in anchor_cache[anchor_target]:
-                    issues.append(LinkIssue(source.relative_to(root), line, target, "anchor does not exist"))
+                    issues.append(LinkIssue(source_relative, line, target, "anchor does not exist"))
     return issues
 
 
