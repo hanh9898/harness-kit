@@ -69,8 +69,8 @@ update, binds the exact ticket and expected revision. Verify the owner's
 decision on any material split (H6) and the separate exact publish grant (H7).
 If any check fails, keep the draft and
 return the blocker without emitting a `publish` handoff. The receiver must
-reopen that request through the draft and
-check the other authoritative records under the
+reopen that request through the draft (or an authoritative binding for an
+older draft) and check the other records under the
 [publish gate](../skills/harness/harness-implement/WORK.md#publish-or-update).
 Resolve split approval through the draft and decision. Do not add intent or
 approval fields to the envelope or infer either from `grant_ref`.

@@ -291,6 +291,13 @@ def test_publish_intake_reads_request_bound_to_exact_draft():
     assert "Recheck the request binding" in publish
 
 
+def test_resumed_publish_accepts_an_authoritative_legacy_draft_binding():
+    publish = " ".join(section(IMPLEMENT / "WORK.md", "Publish or update").split())
+    assert "If an older draft has no request link" in publish
+    assert "authoritative record that explicitly links the exact draft ID and revision to the original request" in publish
+    assert "Reopen the original request itself" in publish
+
+
 @pytest.mark.parametrize(("case", "outcome"), [
     ("Request missing, unreadable, ambiguous or mismatched", "Keep the draft; do not write."),
     ("Create requested, one compatible ticket found", "Reuse after readback; do not update it."),
