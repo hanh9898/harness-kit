@@ -82,6 +82,13 @@ def library_search(store, query):
     "disable supplied resource",
     "restore supplied resource",
     "shared promotion",
+    "method pack",
+    "selected method pack",
+    "optional verification method pack",
+    "pack binding",
+    "pack-discover",
+    "pack-show",
+    "pack-browse",
     "promote reusable material",
 ])
 def test_reusable_resource_library_is_discoverable_for_lifecycle_needs(tmp_path, query):
