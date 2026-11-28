@@ -73,11 +73,14 @@ def library_search(store, query):
 @pytest.mark.parametrize("query", [
     "reusable guidance",
     "resource library",
+    "library drafts",
     "save draft",
     "personal resource",
+    "origin comparison",
     "origin update",
     "disable supplied resource",
     "restore supplied resource",
+    "shared promotion",
     "promote reusable material",
 ])
 def test_reusable_resource_library_is_discoverable_for_lifecycle_needs(tmp_path, query):
