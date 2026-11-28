@@ -28,11 +28,13 @@ ROUTES = IMPLEMENT / "ROUTES.md"
 ACTIVATION = SETUP / "ACTIVATION.md"
 WORK = IMPLEMENT / "WORK.md"
 ADOPTION = EVOLVE / "ADOPTION.md"
+WRITEBACK = EVOLVE / "DESIGN-WRITEBACK.md"
 INBOX = SKILLS / "bot/bot-inbox/SKILL.md"
 MEMORY = SKILLS / "bot/bot-memory/SKILL.md"
 PERSISTENCE = Path("kit/PERSISTENCE.md")
 LIBRARY = Path("kit/LIBRARY.md")
 PROPOSAL = Path("kit/PROPOSAL-ENTRY.md")
+STAGE_CONTRACTS = Path("kit/STAGE-CONTRACTS.md")
 DEFAULT = (SETUP, EVOLVE, IMPLEMENT, LIBRARY_SKILL)
 ENTRIES = (*(path / "SKILL.md" for path in DEFAULT), INBOX, MEMORY)
 OVERRIDES = {name: f"harness-project-{name}" for name in ("to-spec", "to-tickets", "implement")}
@@ -219,6 +221,7 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (ACTIVATION, ROUTES, "route-readiness"),
     (ACTIVATION, PERSISTENCE, "automation-wake"),
     (ADOPTION, ACTIVATION, "configure-and-qualify-a-bot"),
+    (WRITEBACK, WORK, "publish-or-update"),
     (IMPLEMENT / "SKILL.md", WORK, "publish-or-update"),
     (ROUTES, WORK, "spec-approval-h5"),
     (ROUTES, WORK, "dispatch-and-integrate"),
@@ -228,7 +231,7 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (LIBRARY_SKILL / "READ.md", LIBRARY, "configured-store-reads"),
     (LIBRARY_SKILL / "WRITE.md", LIBRARY, "guarded-writes"),
     *((source, PERSISTENCE, "continuation-handoff") for source in (
-        SETUP / "SKILL.md", SETUP / "RESUME.md", EVOLVE / "DESIGN-WRITEBACK.md",
+        SETUP / "SKILL.md", SETUP / "RESUME.md", WRITEBACK,
         IMPLEMENT / "SKILL.md", LIBRARY_SKILL / "SKILL.md",
     )),
 ])
@@ -342,6 +345,31 @@ def test_prose_states_the_boundary_at_the_gate(source, heading, policy):
     prose, _ = split_markdown(read(source))
     section = re.search(rf"^##+ {re.escape(heading)}\n(.*?)(?=\n##+ |\Z)", prose, re.M | re.S)
     assert section and policy in " ".join(section[1].split()), f"{source}#{heading}: missing policy: {policy}"
+
+
+@pytest.mark.parametrize("policy", [
+    pytest.param(
+        "For a material change, verify current approval by the decision owner for the "
+        "exact draft reference and revision, material diff, decision basis and scope.",
+        id="material-change",
+    ),
+    pytest.param("Reuse an unchanged split decision only if its basis and scope still match.", id="unchanged-split"),
+    pytest.param("A publish grant is not split approval.", id="separate-grant"),
+    pytest.param("keep the draft and return the blocker without sending `publish`", id="hold-draft"),
+])
+def test_evolve_publish_checks_precede_send(policy):
+    prose, _ = split_markdown(read(WRITEBACK))
+    _, heading, section = prose.partition("\n## Hand off the current change\n")
+    assert heading, f"{WRITEBACK}: missing handoff section"
+    section = section.split("\n## ", 1)[0]
+    target = ((ROOT / STAGE_CONTRACTS).resolve(), "setup-or-evolve--implement-publish")
+    for link in INLINE_LINK.finditer(section):
+        if target in local_links(WRITEBACK, link[0]):
+            preflight = " ".join(section[:link.start()].split())
+            assert policy in preflight, f"{WRITEBACK}: missing policy before publish: {policy}"
+            break
+    else:
+        pytest.fail(f"{WRITEBACK}: missing link to publish handoff")
 
 
 def test_ci_host_can_verify_successful_library_reads(no_write_host):
