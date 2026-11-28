@@ -50,9 +50,9 @@ it, report `ambiguous` and block the dependent step.
 | Host | Harness entries | Optional Inbox and Memory |
 | --- | --- | --- |
 | Devin | Use [project-local links](#devin-project-links). If Devin returns another project's Source, open a target-only session and recheck. Qualify persistence with a fresh worker from the correct Bot. | Prefer the qualified native exact IDs. Do not register same-ID skills to shadow them. If native is unqualified, explicitly select a collision-free external or operator route per the HOST references, or keep the capability off. |
-| Pi | Choose the [local package or one-session skill directory](../README.md#pi--package); invoke `/skill:harness-setup` and the other entries. Use `/reload` or a clean session after a source change. Choose trust explicitly; `pi list --approve` applies to that command only. Package loading does not apply a role. | Add `--skill "$KIT/skills/bot/<id>"` for each selected skill and invoke `/skill:<id>` after checking for conflicts. |
-| Claude Code | Choose the [plugin route](../README.md#claude-code--plugin); use `claude --plugin-dir "$KIT"` for one session. For installation, verify marketplace and settings scope; user scope is the default. Reload or start a new session, then invoke `/harness-kit:harness-setup` and the other qualified names. | Link the selected directory to project-local `.claude/skills/<id>` and invoke `/<id>` only after checking for conflicts. |
-| Codex | Choose the [plugin or project-local links](../README.md#codex--plugin), not both. In a new session, check `/plugins` for the plugin and `/skills` or the `$` picker, then invoke `$harness-setup` and the other entries. Verify runner discovery separately. | Link the selected directory to project-local `.agents/skills/<id>` and invoke `$<id>` only after checking for conflicts. |
+| Pi | Use the [project package or one-session package](../README.md#pi--package); invoke `/skill:harness-setup` and the other entries. Choose trust explicitly; `pi list --approve` applies to that command only. Package loading does not apply a role. | Add `--skill "$KIT/skills/bot/<id>"` for each selected skill and invoke `/skill:<id>` after checking for conflicts. |
+| Claude Code | Use the [local-scope plugin or one-session plugin](../README.md#claude-code--plugin). For installation, read back `claude plugin list`; user scope is the default unless overridden. In a fresh session, invoke `/harness-kit:harness-setup` and the other qualified names. | Link the selected directory to project-local `.claude/skills/<id>` and invoke `/<id>` only after checking for conflicts. |
+| Codex | Use the [marketplace plugin](../README.md#codex--plugin) or [project links](#codex-project-links), not both. In a new session, check `/plugins` for the plugin and select the exact name shown in the `$` picker. Verify runner discovery separately. | Link the selected directory to project-local `.agents/skills/<id>` and invoke `$<id>` only after checking for conflicts. |
 
 For opt-in routes, follow [Inbox HOST](../skills/bot/bot-inbox/HOST.md) and
 [Memory HOST](../skills/bot/bot-memory/HOST.md). Do not change default package
@@ -109,6 +109,28 @@ Source exists under that project, resolves to the pinned file, and matches
 the approved commit and content. Reject a foreign project even when its
 digest matches. A skill list or a successful local helper probe is not native
 evidence. Mark an unprovable source `ambiguous` and block only that route.
+
+## Codex project links
+
+Use Codex's [project skills discovery](https://developers.openai.com/codex/skills)
+when you cannot write to the active Codex home. With project approval, link
+each of the four default directories in `$KIT/skills/harness/` into
+`.agents/skills/` in the consuming project. Do not replace existing entries
+or add these links alongside the plugin. Do not commit absolute links.
+
+## Verify the installed source
+
+Open a fresh session in the intended project. Check the exact entry name and
+source the host actually loads, not just the marketplace listing. Compare
+the skill and its references with the reviewed checkout. Codex can load the
+skill from its installed plugin cache; check that copy, not just the
+marketplace source. A plugin version is not a Git pin.
+
+From the real `harness-library` skill directory, run
+`../../../kit/scripts/library --help` to check that the source still has its
+shared helper. It should print `usage: library` without opening a store.
+If the skill or helper is missing, stale, or shadowed by another registration,
+stop and resolve the source before invoking Setup.
 
 ## Bind automation to one Bot
 
