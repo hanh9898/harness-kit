@@ -58,10 +58,12 @@ stale, or resolves outside the reviewed checkout.
 
 **Read-only checks**
 
-- Confirm the skill came from the complete, pinned checkout rather than a
-  copied skill directory; the shared `kit/` directory must remain adjacent.
-- From the real `harness-library` skill directory, check that the documented
-  relative path `../../../kit/scripts/library` resolves inside that checkout.
+- Verify the exact source the host loads. For Codex, this can be the installed
+  plugin cache; inspect that copy and compare it with the reviewed checkout
+  rather than assuming the cache itself is a Git checkout.
+- From that loaded source's `harness-library` directory, check that the
+  documented relative path `../../../kit/scripts/library` resolves within the
+  same complete installation and matches the helper in the reviewed checkout.
   The host source-verification procedure has a `--help` probe that does not
   open a store.
 
