@@ -108,6 +108,9 @@ python3 tools/skill_budget.py
 python3 -m pytest -q -p no:cacheprovider
 ```
 
+See the [CLI contract](kit/CLI.md) for documented command flags, exit codes,
+output streams, write capability and error next steps.
+
 The [B8 evidence and pilot runbook](docs/harness-v1.md) separate local and
 fixture results from unqualified native routes. The
 [architecture package](docs/architecture/harness-v1-stage-2a-index.md)

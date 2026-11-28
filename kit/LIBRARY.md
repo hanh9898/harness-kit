@@ -1,6 +1,6 @@
 # Library operations
 
-The public entry is `harness-library`. `scripts/kit` retrieves supplied pieces, rules, patterns and delegation references unchanged. `scripts/library` adds focused search and safe local draft and selection operations for pieces, rules and workflows. Neither command applies resources to consumers.
+The public entry is `harness-library`. `scripts/kit` retrieves supplied pieces, rules, patterns and delegation references unchanged. `scripts/library` adds focused search and safe local draft and selection operations for pieces, rules and workflows. Neither command applies resources to consumers. See the [CLI contract](CLI.md) for the command/flag, exit-code, stream and write summary.
 
 Choose an existing suitable store first. For the local operation, pass an explicitly authorized SQLite file path with `--store`. Its parent must already exist. Project-governed stores should live in project-versioned storage when appropriate; commit or otherwise sync the store under the project's policy for continuation beyond the current machine. A local file alone does not survive disposal. Personal stores need an authorized durable personal location. No default silently writes outside the invoking project. Local SQLite is supported on a filesystem with working SQLite locks; remote filesystems and synchronization of independently edited database copies are unqualified.
 
