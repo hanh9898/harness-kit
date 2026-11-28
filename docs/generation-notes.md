@@ -72,6 +72,10 @@ contract and runnable fixture entries after generation, bringing the catalog
 to 195 pieces. Their sources are the maintained host, CLI and fixture
 documents, not the historical seeds.
 
+`harness-symptom-troubleshooting` adds the symptom-indexed troubleshooting
+entry after generation, bringing the catalog to 196 pieces. Its source is the
+maintained troubleshooting document, not the historical seeds.
+
 ## B8 documentation
 
 The four README guides describe the shipped catalog and existing fixtures.
