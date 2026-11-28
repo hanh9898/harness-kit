@@ -209,7 +209,7 @@ def test_devin_registration_checks_runtime_before_writing(devin_project, tmp_pat
     (bin_dir / "python3").symlink_to(sys.executable)
     if broken == "library":
         (bin_dir / "git").symlink_to(shutil.which("git"))
-        (checkout / "kit/scripts/library").write_text("raise SystemExit(1)\n")
+        (checkout / "kit/scripts/library").write_text("#!/usr/bin/env python3\nraise SystemExit(1)\n")
         subprocess.run(["git", "-C", checkout, "-c", "user.name=Fixture",
                         "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false",
                         "commit", "-qam", "Break Library"], check=True)
@@ -219,6 +219,23 @@ def test_devin_registration_checks_runtime_before_writing(devin_project, tmp_pat
     assert result.returncode == 2
     assert expected_error in result.stderr
     assert not (project / ".devin").exists()
+
+
+def test_devin_registration_checks_the_library_launcher(devin_project, tmp_path):
+    checkout, project, revision = devin_project
+    bin_dir = tmp_path / "git-only"
+    bin_dir.mkdir()
+    (bin_dir / "git").symlink_to(shutil.which("git"))
+    result = subprocess.run(
+        [sys.executable, "-IB", checkout / "kit/scripts/install-devin",
+         "--project", project, "--commit", revision, "--apply"],
+        env={**os.environ, "PATH": str(bin_dir)},
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 2
+    assert "Cannot run the Library helper" in result.stderr
+    assert "python3" in result.stderr
+    assert not list(project.iterdir())
 
 
 @pytest.mark.parametrize("subdir", [False, True], ids=["same-checkout", "nested-project"])
