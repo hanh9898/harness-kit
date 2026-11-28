@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Inspect or register the four default Devin project skills."""
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ENTRIES = ("harness-setup", "harness-evolve", "harness-implement", "harness-library")
+HELPER = Path("kit/scripts/library")
+
+
+class Blocked(Exception):
+    pass
+
+
+def git(kit, *args):
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "-C", kit, *args], capture_output=True, text=True
+    )
+    if result.returncode:
+        raise Blocked(f"Cannot inspect the Git checkout at {kit}: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def inspect(kit, project, commit):
+    if Path(git(kit, "rev-parse", "--show-toplevel")).resolve() != kit:
+        raise Blocked(f"Keep the installer in the complete Kit checkout: {kit}")
+    if git(kit, "rev-parse", "HEAD") != commit:
+        raise Blocked(f"Not at the approved commit {commit}: {kit}")
+    if git(kit, "status", "--porcelain", "--untracked-files=normal"):
+        raise Blocked(f"Checkout is not clean: {kit}")
+    if not project.is_dir():
+        raise Blocked(f"Project directory does not exist: {project}")
+    if project == kit or kit in project.parents:
+        raise Blocked(f"Choose a project outside the Kit checkout: {project}")
+    if project == Path.home().resolve() or project == Path(project.anchor):
+        raise Blocked(f"Choose a project directory, not a home or filesystem root: {project}")
+
+    skills = project / ".devin/skills"
+    for directory in (skills.parent, skills):
+        if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+            raise Blocked(f"Not a project-local directory: {directory}")
+    missing = {}
+    for entry in ENTRIES:
+        source = kit / "skills/harness" / entry
+        skill_file = source / "SKILL.md"
+        if skill_file.resolve() != skill_file or not skill_file.is_file() or not os.access(skill_file, os.R_OK):
+            raise Blocked(f"Cannot read the pinned skill file: {skill_file}")
+        target = skills / entry
+        if target.is_symlink() or target.exists():
+            if not link_matches(target, source):
+                raise Blocked(f"Existing skill conflicts: {target}. Choose one registration route; nothing was changed.")
+        else:
+            missing[target] = source
+    check_helper(kit / HELPER)
+    return skills, missing
+
+
+def link_matches(target, source):
+    try:
+        return target.is_symlink() and target.resolve(strict=True) == source
+    except (OSError, RuntimeError):
+        return False
+
+
+def check_helper(helper):
+    if helper.resolve() != helper or not helper.is_file() or not os.access(helper, os.X_OK):
+        raise Blocked(f"Library helper is missing or not executable: {helper}")
+    env = {key: value for key, value in os.environ.items() if not key.startswith("PYTHON")}
+    env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
+    result = subprocess.run(
+        [helper, "--help"], capture_output=True, text=True, env=env, cwd=helper.parent
+    )
+    if result.returncode:
+        raise Blocked(f"Cannot run the Library helper at {helper}: {result.stderr.strip()}")
+
+
+def apply_links(kit, skills, missing):
+    try:
+        if missing:
+            skills.mkdir(parents=True, exist_ok=True)
+            for target, source in missing.items():
+                target.symlink_to(source, target_is_directory=True)
+        for entry in ENTRIES:
+            if not link_matches(skills / entry, kit / "skills/harness" / entry):
+                raise Blocked(f"Link did not resolve as planned: {skills / entry}")
+        check_helper((skills / "harness-library").resolve().parents[2] / HELPER)
+    except (Blocked, OSError) as error:
+        raise Blocked(f"{error}. Inspect {skills} before retrying; link creation is not atomic.") from error
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--project", required=True, help="absolute path to the target project")
+    parser.add_argument("--commit", required=True, help="full reviewed Kit commit")
+    parser.add_argument("--apply", action="store_true", help="create links after explicit project approval")
+    args = parser.parse_args()
+    try:
+        project = Path(args.project).expanduser()
+        if not project.is_absolute():
+            parser.error("--project must be an absolute project path")
+        kit = Path(__file__).resolve().parents[2]
+        project = project.resolve()
+        skills, missing = inspect(kit, project, args.commit)
+        print(f"Checkout: {kit} ({args.commit})\nProject: {project}")
+        if not args.apply:
+            for target, source in missing.items():
+                print(f"  {target.relative_to(project)} -> {source.relative_to(kit)} (checkout)")
+            if missing:
+                print("No changes made. Use --apply only after approval for the links above.")
+            else:
+                print("Already linked: all four default skills.")
+            return 0
+        apply_links(kit, skills, missing)
+        if missing:
+            print(f"Created {len(missing)} project links in {skills}.")
+        else:
+            print("Already linked: all four default skills.")
+        print("Library helper verified.")
+        print("In a Devin session for this project, invoke harness-setup by exact ID and verify its Source.")
+        return 0
+    except (Blocked, OSError, RuntimeError) as error:
+        print(f"Blocked: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
