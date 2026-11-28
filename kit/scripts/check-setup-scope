@@ -10,7 +10,7 @@ from pathlib import Path
 PROFILES = ("repo-only", "bot-only", "repo-and-bot")
 REF_PART = r"[\w-]+(?:\.[\w-]+)*"
 SCOPE_TOKEN = re.compile(
-    rf"(?P<ref>{REF_PART}(?:/{REF_PART})+)|(?<![\w-])"
+    rf"(?<![\w.-])(?P<ref>{REF_PART}(?:/{REF_PART})+)|(?<![\w-])"
     r"(?:" + "|".join(map(re.escape, PROFILES)) + r")(?![\w-])",
     re.IGNORECASE | re.ASCII,
 )
@@ -20,6 +20,11 @@ BOT_EFFECTS = {"configure-bot", "enable-trigger", "wake-bot", "write-bot-config"
 
 def reference(value):
     return isinstance(value, str) and bool(value) and value == value.strip() and value.isprintable()
+
+
+def visible_scope_text(value):
+    return (isinstance(value, str) and value == value.strip()
+            and value.replace("\r\n", "\n").replace("\n", "").isprintable())
 
 
 def contains_profile_code(text):
@@ -65,7 +70,7 @@ def validate(record):
     if set(view) != {"text", "shown_profile", "options", "bot_question_asked"}:
         errors.append("user_view fields must be exactly text, shown_profile, options and bot_question_asked")
         return errors
-    if not reference(view["text"]):
+    if not visible_scope_text(view["text"]):
         errors.append("user_view.text must show the scope wording")
     elif contains_profile_code(view["text"]):
         errors.append("Explain the scope without showing its internal code.")

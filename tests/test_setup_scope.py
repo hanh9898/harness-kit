@@ -87,6 +87,28 @@ def test_localized_scope_labels_keep_codes_only_in_record_fields(tmp_path):
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.parametrize("line_end", ["\n", "\r\n"])
+def test_scope_record_keeps_multiline_visible_text(tmp_path, line_end):
+    record = scenario()
+    record["user_view"]["text"] = line_end.join([
+        "Bạn muốn thiết lập cho phần nào?",
+        "",
+        "1. Chỉ kho mã này.",
+        "2. Chỉ một Bot.",
+        "3. Cả kho mã này và một Bot.",
+    ])
+    result = check(tmp_path, record)
+    assert result.returncode == 0, result.stderr
+
+
+def test_multiline_scope_text_still_rejects_control_characters(tmp_path):
+    record = scenario()
+    record["user_view"]["text"] = "Choose the setup scope.\n\x00Only this repository."
+    result = check(tmp_path, record)
+    assert result.returncode == 1
+    assert "user_view.text must show the scope wording" in result.stderr
+
+
 @pytest.mark.parametrize("view_field", ["text", "label"])
 @pytest.mark.parametrize("wording", ["请选择repo-only范围。", "repo-only/bot-only"])
 def test_scope_codes_in_localized_or_slash_separated_wording(tmp_path, view_field, wording):
