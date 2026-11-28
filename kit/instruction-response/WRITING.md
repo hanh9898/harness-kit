@@ -33,6 +33,32 @@ examples and varied sentences to explain reasons and trade-offs for the reader.
 Do not turn a human explanation into a forced sequence of commands. Preserve
 the selected audience, tone, content, source and language requirements.
 
+## Words people see
+
+Apply [Nielsen's match between the system and the real world](https://www.nngroup.com/articles/match-system-real-world/):
+use the reader's language and the words they use for their work. In replies and
+drafts, name the real thing, then say what happened, what is still uncertain
+or blocked, and who needs to do what next, as applicable.
+
+| Internal value | What a person sees |
+| --- | --- |
+| `repo-only` | Only this repository |
+| `AwaitSpecApproval` | The draft is ready for the spec owner to review. We won't draft tickets until they approve it. |
+| `Unknown` after a send | I couldn't confirm whether the ticket was created. I'll check the tracker before trying again. |
+
+Keep status values, route names, keys and IDs in records, logs and handoffs
+that need them. Show an authorized reference separately only when the reader
+asks for it or needs it to identify a target, act or verify evidence; explain
+its purpose. Do not turn a missing approval or unconfirmed effect into success.
+
+When you write a Bot or skill that communicates with people, put this behavior
+in its effective instructions, not just in the notes used to write it. Use
+the same rule in generated titles, summaries, specs and tickets. Before
+handing over a new or changed output, inspect what the person actually sees:
+can they identify what happened and what to do without looking up a code?
+For generated Bot or skill behavior, try a normal result and a blocked or
+uncertain result; verify the machine handoff still carries the required values.
+
 ## Vietnamese conversation and consumer language
 
 Use structural habits: clear sections, one point at a time, explicit conditions,

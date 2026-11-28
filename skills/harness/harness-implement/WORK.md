@@ -20,6 +20,11 @@ Check both artifacts for compatibility before resolving any drafting route, incl
 - **Tickets:** each implementation ticket cites one decision/revision and its spec, has a target and acceptance check, and states real dependencies. One small spec and one ticket can be enough. Split into independently checkable slices; for a mechanical migration, stage compatibility, migrate, then remove the old path. State any checks that require the integrated result.
 - Return compatible artifact references or in-session drafts, plus unresolved points. Persist drafts only where a separate grant allows it. Do not pass posting credentials or effect authority to draft methods. Resolve material split changes at [publication](#publish-or-update).
 
+Pass [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
+to the drafting route. Read back new spec and ticket titles and summaries:
+name the work, its outcome and any blocker in the reader's words. Keep exact
+decision, dependency and approval references for the workflow.
+
 ### Spec approval (H5)
 
 Apply H5 to direct or legacy preparation and v1 `prepare` handoffs. It covers both the legacy `to-tickets` route and `harness-project-to-tickets`. A compatible spec, `DesignReady`, or valid handoff shape does not prove approval.

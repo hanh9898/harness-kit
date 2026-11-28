@@ -99,4 +99,7 @@ Carry applicable project knowledge, language/content criteria, grants, selected 
 
 The [STE-inspired writing scope](../../../kit/instruction-response/WRITING.md) complements writing-for-agents: strict structure for English agent instructions and handoffs, flavored guidance for human documentation, and structural habits for Vietnamese conversation. Read it when constructing or reviewing these artifacts. Preserve the consumer's language/content criteria. This is not formal certification or adoption of a source dictionary or linter.
 
+Put [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
+in any generated Bot or skill's effective instructions when it talks to people.
+
 The owning setup/evolve workflow remains responsible for the whole requested result after individual methods finish. Check the actual contributions against the result: suggestions used relevant knowledge before proposing a choice; construction applied it; review assessed the applicable criteria against actual artifacts. Attribute only material contributions, with outcome first and a Resource / What it changed / Evidence trace when requested. Include exceptions only when populated. Never infer application, improvement or another host's readiness from local method completion.

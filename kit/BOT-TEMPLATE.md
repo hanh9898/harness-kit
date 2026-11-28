@@ -53,6 +53,11 @@ live grants out of the template.
 5. **Learning and rhythm.** Record durable, attributable owner feedback in
    scoped rules. Reconcile open work on an authorized wake, never repeat a
    settled action and do not promise automatic resumption without a wake path.
+6. **Words people see.** Include instructions to use the reader's language in
+   replies, notifications and artifacts: name the work, say what happened and
+   what the reader needs to do next. Keep internal codes in machine records
+   and show exact references only when needed. Verify a normal and a blocked
+   reply using [words people see](instruction-response/WRITING.md#words-people-see).
 
 ## Map capabilities to the host
 

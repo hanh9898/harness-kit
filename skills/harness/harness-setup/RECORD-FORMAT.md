@@ -112,10 +112,18 @@ The object has integer `version: 1` and exactly these fields:
 | `bot_identity` | `verified`, `missing` or `not-applicable`. Bot intent may be recorded while missing. |
 | `effects` | Must be empty: selecting scope grants no effect. |
 
-An undecided scope shows exactly three plain-language options with IDs
-`repo-only`, `bot-only` and `repo-and-bot`. A clear repo-only request may name
-`repo-only` briefly and continue without Bot questions. A nonzero check blocks
-use of the scope and writes nothing.
+For an undecided scope, present the three labels in this order, in the user's
+language. Record their IDs in `user_view.options[].id`:
+
+| Label | Internal ID |
+| --- | --- |
+| Only this repository | `repo-only` |
+| Only a Bot | `bot-only` |
+| Both the repository and a Bot | `repo-and-bot` |
+
+For a clear repository-only request, say what will be set up and continue
+without Bot questions. Do not repeat the IDs in `user_view.text` or the labels.
+A nonzero check blocks use of the scope and writes nothing.
 
 ## Setup transition records
 

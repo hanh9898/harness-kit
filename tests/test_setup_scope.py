@@ -2,6 +2,8 @@
 import json
 import subprocess
 
+import pytest
+
 from conftest import KIT, run
 
 SCOPE = KIT / "scripts/check-setup-scope"
@@ -51,6 +53,38 @@ def test_empty_request_in_git_repo_stays_undecided_and_shows_three_plain_choices
     assert result.returncode == 0, result.stderr
     after = sorted(path.relative_to(scratch).as_posix() for path in scratch.rglob("*"))
     assert after == before
+
+
+@pytest.mark.parametrize("field", ["prompt", "choice", "confirmed scope"])
+def test_scope_code_cannot_appear_in_user_wording(tmp_path, field):
+    record = scenario()
+    if field == "prompt":
+        record["user_view"]["text"] = "Chọn phạm vi (REPO-ONLY) nếu bạn chỉ muốn thiết lập kho mã này."
+    elif field == "choice":
+        record["user_view"]["options"] = [
+            {**option, "label": "Chỉ kho mã này (`repo-only`)"}
+            if option["id"] == "repo-only" else option
+            for option in OPTIONS
+        ]
+    else:
+        record.update(request="Chỉ thiết lập Bot.", intent="bot-only",
+                      basis=["user-request"], recorded_profile="bot-only", bot_identity="missing")
+        record["user_view"].update(text="Chỉ thiết lập Bot (bot-only).",
+                                   shown_profile="bot-only", options=[])
+    result = check(tmp_path, record)
+    assert result.returncode == 1
+    assert "Explain the scope without showing its internal code." in result.stderr
+
+
+def test_localized_scope_labels_keep_codes_only_in_record_fields(tmp_path):
+    labels = ["Chỉ kho mã này", "Chỉ một Bot", "Cả kho mã này và một Bot"]
+    record = scenario()
+    record["user_view"].update(
+        text="Bạn muốn thiết lập cho phần nào?",
+        options=[{**option, "label": label} for option, label in zip(OPTIONS, labels)],
+    )
+    result = check(tmp_path, record)
+    assert result.returncode == 0, result.stderr
 
 
 def test_clear_repo_request_names_repo_only_without_opening_bot_questions(tmp_path):

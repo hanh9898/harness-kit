@@ -3,10 +3,12 @@
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 PROFILES = ("repo-only", "bot-only", "repo-and-bot")
+PROFILE_CODE = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, PROFILES)) + r")(?![\w-])", re.IGNORECASE)
 INTENTS = (*PROFILES, "unclear")
 BOT_EFFECTS = {"configure-bot", "enable-trigger", "wake-bot", "write-bot-config"}
 
@@ -52,6 +54,8 @@ def validate(record):
         return errors
     if not reference(view["text"]):
         errors.append("user_view.text must show the scope wording")
+    elif PROFILE_CODE.search(view["text"]):
+        errors.append("Explain the scope without showing its internal code.")
     if view["shown_profile"] not in (*PROFILES, "undecided"):
         errors.append("user_view.shown_profile must be a profile or undecided")
     if type(view["bot_question_asked"]) is not bool:
@@ -85,6 +89,8 @@ def validate(record):
                 ids.append(option["id"])
                 if option["id"] not in PROFILES or not reference(option["label"]):
                     errors.append(f"user_view.options[{index}] must use a known id and plain non-empty label")
+                elif PROFILE_CODE.search(option["label"]):
+                    errors.append(f"Choice {index + 1}: Explain the scope without showing its internal code.")
             if ids != ["repo-only", "bot-only", "repo-and-bot"]:
                 errors.append("the three scope options must be repo-only, bot-only and repo-and-bot")
         if recorded != "undecided" and context_only & set(record["basis"]) and not decisive & set(record["basis"]):

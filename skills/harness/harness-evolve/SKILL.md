@@ -8,6 +8,9 @@ description: Diagnose, assess or improve an existing Harness. Use for drift, age
 An explicit request takes the direct path. Otherwise, start with silent,
 read-only research under the [proposal entry guard](../../../kit/PROPOSAL-ENTRY.md).
 
+Use [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
+for advice, proposals and results. Keep exact codes in the machine records.
+
 Start from the requested result, the actual consuming host and its current
 authority. Keep existing records, including `needs-change` work, and reopen only
 what affects this request. A missing setup catalog or `harness/record/` does not
