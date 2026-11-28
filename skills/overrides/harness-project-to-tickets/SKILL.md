@@ -6,10 +6,10 @@ description: Draft Harness tickets from an approved project spec. Return drafts 
 # Draft Harness tickets
 
 Accept only a current project binding that matches readback and the intended
-caller. Require the
-exact spec revision approved at H5, its current decision basis, work scope
-and dependencies. Return a blocker for missing or stale approval, conflicting
-inputs or a mismatched binding.
+caller. Require the current decision basis, work scope and dependencies.
+Verify current approval of the exact spec revision under Harness Implement's
+H5 gate. Return a blocker if approval is missing, stale, revoked, or cannot
+be verified, or if inputs or the binding do not match.
 
 Reuse compatible tickets. Draft only missing slices with a target, acceptance
 check, actual dependencies and references to the decision and spec revisions.
