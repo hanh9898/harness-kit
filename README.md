@@ -108,6 +108,9 @@ python3 tools/skill_budget.py
 python3 -m pytest -q -p no:cacheprovider
 ```
 
+See [Contributing](CONTRIBUTING.md) for the development environment, checks,
+and pull-request gate.
+
 The [B8 evidence and pilot runbook](docs/harness-v1.md) separate local and
 fixture results from unqualified native routes. The
 [architecture package](docs/architecture/harness-v1-stage-2a-index.md)

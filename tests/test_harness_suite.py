@@ -38,6 +38,12 @@ def test_manifests_expose_the_same_four_installed_entries():
         assert "allow_implicit_invocation: true" in (skill.parent / "agents/openai.yaml").read_text()
 
 
+def test_manifests_use_the_same_version():
+    pi = json.loads((ROOT / "package.json").read_text())
+    claude = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    assert pi["version"] == claude["version"]
+
+
 @pytest.mark.parametrize("name", sorted(ENTRIES))
 def test_entry_runbooks_have_package_local_links(name):
     for path in (SKILL_ROOT / name).glob("*.md"):

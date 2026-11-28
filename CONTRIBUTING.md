@@ -1,0 +1,26 @@
+# Contributing
+
+Run checks from the repository root. Use Python 3 with `pytest`; if pytest is
+not installed in your environment, install it with
+`python3 -m pip install pytest`. There is no build step.
+
+## Local checks
+
+Run the full test suite and the repository checks before opening a pull request:
+
+```sh
+python3 -m pytest -q -p no:cacheprovider
+python3 -I tools/check_boundary.py --strict
+python3 -I tools/check_method_pack.py
+python3 tools/check_kit.py --dir kit
+python3 tools/skill_budget.py
+```
+
+## Pull-request gate
+
+The `v1-guard` workflow runs on pull requests. It checks
+`test_v1_structural_contract.py`, `test_library_read_no_write.py`,
+`test_library_method_pack.py`, `test_setup_gates.py`, and `test_setup_scope.py`,
+then runs the strict boundary and method-pack checks. Keep that check green.
+Whether it is required by protected-branch settings is controlled by the
+repository owner.
