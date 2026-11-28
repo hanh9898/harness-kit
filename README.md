@@ -157,7 +157,7 @@ Python environment first.
 ```sh
 python3 -I tools/check_boundary.py --strict
 python3 tools/check_kit.py --dir kit
-python3 tools/skill_budget.py
+python3 -I tools/skill_budget.py --root . --dir skills --max-total 2500 --strict
 python3 -m pytest -q -p no:cacheprovider
 ```
 
