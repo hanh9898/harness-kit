@@ -41,7 +41,7 @@ def devin_project(tmp_path):
     shutil.copytree(PREPARE_EXAMPLE, checkout / "examples" / PREPARE_EXAMPLE.name)
     shutil.copytree(ROOT / ".claude-plugin", checkout / ".claude-plugin")
     shutil.copy2(ROOT / "package.json", checkout)
-    shutil.copytree(KIT, checkout / "kit", symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(KIT, checkout / "kit", ignore=shutil.ignore_patterns("__pycache__"))
 
     def git(*args):
         return subprocess.run(
@@ -131,6 +131,21 @@ def test_project_install_requires_an_explicit_supported_host(devin_project, host
     assert result.returncode == 2
     assert "--host" in result.stderr
     assert not list(project.iterdir())
+
+
+def test_legacy_devin_project_install_works_when_git_does_not_checkout_symlinks(devin_project):
+    remote, project, revision = devin_project
+    checkout = project.parent / "no checkout symlinks"
+    subprocess.run(["git", "-c", "core.symlinks=false", "clone", "--quiet", remote, checkout], check=True)
+
+    result = subprocess.run(
+        [sys.executable, "-IB", checkout / "kit/scripts/install-devin",
+         "--project", project, "--commit", revision, "--apply"],
+        capture_output=True, text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert {path.name for path in (project / ".devin/skills").iterdir()} == set(HARNESS_IDS)
 
 
 def test_devin_links_preserve_tool_and_never_overwrite(devin_project):

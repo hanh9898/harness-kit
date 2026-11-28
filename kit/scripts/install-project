@@ -97,16 +97,15 @@ def apply_links(kit, skills, missing):
         raise Blocked(f"{error}. Inspect {skills} before retrying; link creation is not atomic.") from error
 
 
-def main():
+def main(host=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    legacy_devin = Path(__file__).name == "install-devin"
-    if not legacy_devin:
+    if host is None:
         parser.add_argument("--host", required=True, choices=SKILL_DIRECTORIES, help="target host")
     parser.add_argument("--project", required=True, help="absolute path to the target project")
     parser.add_argument("--commit", required=True, help="full reviewed Kit commit")
     parser.add_argument("--apply", action="store_true", help="create links after explicit project approval")
     args = parser.parse_args()
-    host = "devin" if legacy_devin else args.host
+    host = host or args.host
     try:
         project = Path(args.project).expanduser()
         if not project.is_absolute():

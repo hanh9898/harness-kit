@@ -1,1 +1,10 @@
-install-project
+#!/usr/bin/env python3
+"""Compatibility entry point for Devin project skills."""
+
+import runpy
+from pathlib import Path
+
+
+if __name__ == "__main__":
+    install = runpy.run_path(str(Path(__file__).with_name("install-project")))
+    raise SystemExit(install["main"](host="devin"))
