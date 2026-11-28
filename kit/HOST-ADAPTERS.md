@@ -91,8 +91,8 @@ the adjacent `kit/` that a copied skill directory cannot find.
 python3 -IB "$KIT/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT"
 ```
 
-Set `KIT` to the checkout path, `PROJECT` to an existing project outside
-that checkout, and `KIT_COMMIT` to the full reviewed commit. The command
+Set `KIT` to the checkout path, `PROJECT` to the absolute path of an existing
+project outside that checkout, and `KIT_COMMIT` to the full reviewed commit. The command
 previews missing project-local links and runs the pinned Library helper
 without writing to the project. A blocked install exits 2.
 

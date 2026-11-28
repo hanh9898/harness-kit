@@ -20,7 +20,8 @@ directory; stop if a step fails. First, clone to a new sibling
 `../harness-kit` directory and print the exact commit to review:
 
 ```sh
-git clone https://github.com/hanh9898/harness-kit.git ../harness-kit &&
+PROJECT=$(pwd -P) &&
+  git clone https://github.com/hanh9898/harness-kit.git ../harness-kit &&
   git -C ../harness-kit switch --detach &&
   KIT_COMMIT=$(git -C ../harness-kit rev-parse HEAD) &&
   printf 'Review: https://github.com/hanh9898/harness-kit/commit/%s\n' "$KIT_COMMIT"
@@ -30,13 +31,13 @@ Review that commit before running any Kit code. Then preview the project links
 without writing to your project:
 
 ```sh
-python3 -IB ../harness-kit/kit/scripts/install-devin --project "$PWD" --commit "$KIT_COMMIT"
+python3 -IB "$PROJECT/../harness-kit/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT"
 ```
 
 Only after the project owner approves the listed links, apply them:
 
 ```sh
-python3 -IB ../harness-kit/kit/scripts/install-devin --project "$PWD" --commit "$KIT_COMMIT" --apply
+python3 -IB "$PROJECT/../harness-kit/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT" --apply
 ```
 
 This links only the four default Harness skills into this project's

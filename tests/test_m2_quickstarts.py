@@ -93,7 +93,7 @@ def test_devin_readme_quickstart_from_empty_project(devin_project):
     assert not checkout.exists()
     assert not list(project.iterdir())
     result = subprocess.run(
-        ["sh", "-ec", f"{clone}\ntest ! -e .devin\n{preview}\ntest ! -e .devin\n{apply}"],
+        ["sh", "-ec", f"{clone}\ntest ! -e .devin\n{preview}\ntest ! -e .devin\ncd ..\n{apply}\ntest ! -e .devin"],
         cwd=project, env=env, text=True, capture_output=True,
     )
     assert result.returncode == 0, result.stderr
@@ -261,11 +261,12 @@ def test_devin_registration_refuses_global_home(devin_project):
     assert not list(home.iterdir())
 
 
-def test_devin_registration_does_not_infer_project_from_an_empty_path(devin_project):
+@pytest.mark.parametrize("path", ["", "."], ids=["empty", "relative"])
+def test_devin_registration_requires_absolute_project_scope(devin_project, path):
     checkout, project, revision = devin_project
-    result = bootstrap_devin(checkout, project, revision, PROJECT="")
+    result = bootstrap_devin(checkout, project, revision, PROJECT=path)
     assert result.returncode == 2
-    assert "--project must name an existing project directory" in result.stderr
+    assert "--project must be an absolute project path" in result.stderr
     assert not list(project.iterdir())
 
 

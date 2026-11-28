@@ -91,20 +91,21 @@ def apply_links(kit, skills, missing):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--project", required=True, help="target project directory")
+    parser.add_argument("--project", required=True, help="absolute path to the target project")
     parser.add_argument("--commit", required=True, help="full reviewed Kit commit")
     parser.add_argument("--apply", action="store_true", help="create links after explicit project approval")
     args = parser.parse_args()
-    if not args.project:
-        parser.error("--project must name an existing project directory")
     try:
+        project = Path(args.project).expanduser()
+        if not project.is_absolute():
+            parser.error("--project must be an absolute project path")
         kit = Path(__file__).resolve().parents[2]
-        project = Path(args.project).expanduser().resolve()
+        project = project.resolve()
         skills, missing = inspect(kit, project, args.commit)
         print(f"Checkout: {kit} ({args.commit})\nProject: {project}")
         if not args.apply:
             for target, source in missing.items():
-                print(f"  {target.relative_to(project)} -> $KIT/{source.relative_to(kit)}")
+                print(f"  {target.relative_to(project)} -> {source.relative_to(kit)} (checkout)")
             if missing:
                 print("No changes made. Use --apply only after approval for the links above.")
             else:
