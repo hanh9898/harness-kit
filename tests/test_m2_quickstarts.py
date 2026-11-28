@@ -238,6 +238,14 @@ def test_devin_registration_checks_the_library_launcher(devin_project, tmp_path)
     assert not list(project.iterdir())
 
 
+def test_devin_registration_ignores_inherited_python_startup_settings(devin_project):
+    checkout, project, revision = devin_project
+    result = bootstrap_devin(checkout, project, revision, "inspect",
+                             PYTHONHOME=str(project / "missing"), PYTHONPATH=str(project))
+    assert result.returncode == 0, result.stderr
+    assert not list(project.iterdir())
+
+
 @pytest.mark.parametrize("subdir", [False, True], ids=["same-checkout", "nested-project"])
 def test_devin_registration_does_not_dirty_the_pinned_checkout(devin_project, subdir):
     checkout, _, revision = devin_project
