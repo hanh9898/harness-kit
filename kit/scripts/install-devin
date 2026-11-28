@@ -89,13 +89,15 @@ def apply_links(kit, skills, missing):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--project", required=True, type=Path, help="target project directory")
+    parser.add_argument("--project", required=True, help="target project directory")
     parser.add_argument("--commit", required=True, help="full reviewed Kit commit")
     parser.add_argument("--apply", action="store_true", help="create links after explicit project approval")
     args = parser.parse_args()
+    if not args.project:
+        parser.error("--project must name an existing project directory")
     try:
         kit = Path(__file__).resolve().parents[2]
-        project = args.project.expanduser().resolve()
+        project = Path(args.project).expanduser().resolve()
         skills, missing = inspect(kit, project, args.commit)
         print(f"Checkout: {kit} ({args.commit})\nProject: {project}")
         if not args.apply:

@@ -60,6 +60,7 @@ def bootstrap_devin(checkout, project, revision, phase="apply", **env):
         command += " --apply"
     return subprocess.run(
         ["sh", "-c", command],
+        cwd=project,
         env={**os.environ, "KIT": str(checkout), "PROJECT": str(project), "KIT_COMMIT": revision, **env},
         capture_output=True,
         text=True,
@@ -218,6 +219,14 @@ def test_devin_registration_refuses_global_home(devin_project):
     assert result.returncode == 2
     assert "not a home or filesystem root" in result.stderr
     assert not list(home.iterdir())
+
+
+def test_devin_registration_does_not_infer_project_from_an_empty_path(devin_project):
+    checkout, project, revision = devin_project
+    result = bootstrap_devin(checkout, project, revision, PROJECT="")
+    assert result.returncode == 2
+    assert "--project must name an existing project directory" in result.stderr
+    assert not list(project.iterdir())
 
 
 def test_host_adapters_cover_each_capability_and_its_fallback():
