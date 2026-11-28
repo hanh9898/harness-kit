@@ -120,7 +120,9 @@ python3 -IB kit/scripts/kit show project-instructions
 
 The command prints the supplied project-instructions piece. It does not install
 skills, open a Library store, or write to the checkout. For more local exercises,
-see [draft a spec and tickets](examples/devin-prepare/README.md) and
+see [draft a spec and tickets](examples/devin-prepare/README.md),
+[check an Evolve prepare handoff](examples/evolve-handoff-fixture/README.md),
+[save and read a Library fixture](examples/library-read-fixture/README.md), and
 [inspect two disabled Bot setups](examples/bot-first-run/README.md).
 
 ## Choose a skill
