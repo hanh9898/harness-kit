@@ -27,7 +27,7 @@ Review that commit before running any Kit code. Choose the host explicitly:
 | Host | `HOST` | Project skill directory | Setup invocation |
 | --- | --- | --- | --- |
 | [Devin](kit/HOST-ADAPTERS.md#devin-project-links) | `devin` | `.devin/skills/` | Exact ID `harness-setup` |
-| [Codex](https://developers.openai.com/codex/skills) | `codex` | `.agents/skills/` | `$harness-setup` |
+| [Codex](https://developers.openai.com/codex/skills) | `codex` | `.agents/skills/` | Select `harness-setup` in the `$` picker |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `claude-code` | `.claude/skills/` | `/harness-setup` |
 | [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `pi` | `.pi/skills/` | `/skill:harness-setup` |
 
@@ -48,7 +48,8 @@ python3 -IB "$PROJECT/../harness-kit/kit/scripts/install-project" --host "$HOST"
 This links only the four default Harness skills. It does not install upstream
 or optional Bot skills, configure a Bot or tracker, or grant effects. Open a
 fresh session in the project and check that the exact skill resolves to the
-reviewed checkout before using it. Installation is not
+reviewed checkout before using it. Use the qualified name if the host shows
+one, such as `harness-kit:harness-setup` in Codex. Installation is not
 [native workflow qualification](docs/harness-v1.md#host--skill--risk).
 
 The skills follow the [Agent Skills format](https://agentskills.io/specification)
