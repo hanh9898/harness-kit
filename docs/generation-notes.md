@@ -66,6 +66,12 @@ pieces. They are not part of the historical seeds or reports.
 generation, bringing the catalog to 192 pieces. Its source is the maintained
 Library contract and specification issues, not the historical seeds.
 
+`native-harness-installation`, `kit-and-library-cli-contract` and
+`workflow-quickstart-fixtures` add the host-native installation, public CLI
+contract and runnable fixture entries after generation, bringing the catalog
+to 195 pieces. Their sources are the maintained host, CLI and fixture
+documents, not the historical seeds.
+
 ## B8 documentation
 
 The four README guides describe the shipped catalog and existing fixtures.

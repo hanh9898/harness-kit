@@ -94,3 +94,20 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     store = tmp_path / "library.sqlite3"
     initialize_empty_store(store)
     assert "project-instructions" in library_search(store, "project instructions")
+
+
+@pytest.mark.parametrize("query,piece", [
+    ("native installation", "native-harness-installation"),
+    ("Devin installation", "native-harness-installation"),
+    ("install devin", "native-harness-installation"),
+    ("public CLI", "kit-and-library-cli-contract"),
+    ("CLI flags", "kit-and-library-cli-contract"),
+    ("error recovery", "kit-and-library-cli-contract"),
+    ("library fixture", "workflow-quickstart-fixtures"),
+    ("Evolve fixture", "workflow-quickstart-fixtures"),
+    ("quickstart fixture", "workflow-quickstart-fixtures"),
+])
+def test_host_cli_and_fixture_pieces_are_discoverable(tmp_path, query, piece):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert piece in library_search(store, query)
