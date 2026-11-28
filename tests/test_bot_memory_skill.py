@@ -67,6 +67,7 @@ def test_only_scoped_uncontested_high_rules_apply():
     ("Configured store missing", "`Blocked`."),
     ("Configured store unreadable", "`Blocked`."),
     ("Configured store identity mismatch", "`Blocked`."),
+    ("Configured store read access denied or unverified", "`Blocked`."),
     ("Ready store, no matching rule", "No rules."),
 ])
 def test_store_state_distinguishes_no_rules_from_blocked(store_state, outcome):

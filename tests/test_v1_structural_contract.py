@@ -70,7 +70,7 @@ REQUIRED = {
     },
     MEMORY: {
         "memory.read.empty": "memory.confirmed-unconfigured",
-        "memory.read.ready-empty": "memory.bound-ready memory.no-row",
+        "memory.read.ready-empty": "memory.bound-ready memory.acl memory.no-row",
         "memory.write": "memory.bound-ready memory.acl memory.cas",
     },
     PROPOSAL: {

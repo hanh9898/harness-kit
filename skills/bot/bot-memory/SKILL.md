@@ -38,6 +38,7 @@ before reading the published index and only the authorized, requested topic.
 | Configured store missing | `Blocked`. |
 | Configured store unreadable | `Blocked`. |
 | Configured store identity mismatch | `Blocked`. |
+| Configured store read access denied or unverified | `Blocked`. |
 | Ready store, no matching rule | No rules. |
 
 On `Blocked`, report the unmet requirement without disclosing store contents.
@@ -84,7 +85,7 @@ take precedence. Memory does not grant access or permission to act.
   {"id": "memory.confirmed-unconfigured", "requires": []},
   {"id": "memory.no-row", "requires": []},
   {"id": "memory.read.empty", "requires": ["memory.confirmed-unconfigured"]},
-  {"id": "memory.read.ready-empty", "requires": ["memory.bound-ready", "memory.no-row"]},
+  {"id": "memory.read.ready-empty", "requires": ["memory.bound-ready", "memory.acl", "memory.no-row"]},
   {"id": "memory.write", "requires": ["memory.bound-ready", "memory.acl", "memory.cas"]}
 ]
 ```
