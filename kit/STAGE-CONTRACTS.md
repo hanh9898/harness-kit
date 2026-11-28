@@ -62,14 +62,18 @@ Required: `draft_ref` (ID and revision), `target` (object with `instance`,
 `namespace` and `role` references), stable deduplication `work_id`, and
 `grant_ref` for this exact publish or update.
 
-The checker validates shape only. Before sending, Setup or Evolve must verify
-the exact draft revision, the owner's decision on any material split (H6),
-and the separate exact publish grant (H7). If any check fails, keep the draft
-and return the blocker without emitting a `publish` handoff. The receiver
-reopens the authoritative records under the
+The checker validates shape only. Before sending, Setup or Evolve must
+link the original request at its authoritative source from the exact draft revision.
+Verify the request specifies create or update for that revision and, for
+update, binds the exact ticket and expected revision. Verify the owner's
+decision on any material split (H6) and the separate exact publish grant (H7).
+If any check fails, keep the draft and
+return the blocker without emitting a `publish` handoff. The receiver must
+reopen that request through the draft and
+check the other authoritative records under the
 [publish gate](../skills/harness/harness-implement/WORK.md#publish-or-update).
-Resolve split approval through the draft and decision; do not add approval
-fields to the envelope or infer approval from `grant_ref`.
+Resolve split approval through the draft and decision. Do not add intent or
+approval fields to the envelope or infer either from `grant_ref`.
 
 Use the selected Harness destination's own instance, namespace and role. A
 selected local Harness record must be durable and readable by the receiver.

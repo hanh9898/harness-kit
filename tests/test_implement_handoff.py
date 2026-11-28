@@ -280,6 +280,27 @@ def test_publish_split_approval_binds_the_draft_and_material_diff():
     assert "An unchanged split may reuse the current decision" in publish
 
 
+def test_publish_intake_reads_request_bound_to_exact_draft():
+    handoff = " ".join(section(KIT / "STAGE-CONTRACTS.md", "Setup or Evolve → Implement: `publish`").split())
+    publish = " ".join(section(IMPLEMENT / "WORK.md", "Publish or update").split())
+    assert "link the original request at its authoritative source from the exact draft revision" in handoff
+    assert "reopen that request through the draft" in handoff
+    assert "verify that the caller explicitly requested create or update for this draft revision" in publish
+    assert "ticket's canonical instance, namespace, ID and expected revision" in publish
+    assert "do not infer intent from a ticket match or a grant" in publish
+    assert "Recheck the request binding" in publish
+
+
+@pytest.mark.parametrize(("case", "outcome"), [
+    ("Request missing, unreadable, ambiguous or mismatched", "Keep the draft; do not write."),
+    ("Create requested, one compatible ticket found", "Reuse after readback; do not update it."),
+    ("Update requested, exact ticket or expected revision does not match", "Keep the draft; do not update or fall back to create."),
+])
+def test_publish_keeps_create_reuse_and_update_distinct(case, outcome):
+    publish = section(IMPLEMENT / "WORK.md", "Publish or update")
+    assert f"| {case} | {outcome} |" in publish
+
+
 @pytest.mark.parametrize("role", ["harness", "product"])
 def test_publish_checker_only_validates_shape(tmp_path, role):
     envelope = {

@@ -27,6 +27,7 @@ DISCOVERY = SETUP / "DISCOVERY.md"
 ROUTES = IMPLEMENT / "ROUTES.md"
 ACTIVATION = SETUP / "ACTIVATION.md"
 WORK = IMPLEMENT / "WORK.md"
+STAGE = Path("kit/STAGE-CONTRACTS.md")
 ADOPTION = EVOLVE / "ADOPTION.md"
 INBOX = SKILLS / "bot/bot-inbox/SKILL.md"
 MEMORY = SKILLS / "bot/bot-memory/SKILL.md"
@@ -53,7 +54,7 @@ REQUIRED = {
     WORK: {
         "prepare.spec-approved": "spec.exact-revision authority.spec-decision",
         "prepare.tickets": "prepare.spec-approved",
-        "publish.apply": "publish.split-current publish.exact-grant publish.harness-target",
+        "publish.apply": "publish.request-intent publish.split-current publish.exact-grant publish.harness-target",
         "work.claim": "work.canonical-task authority.work-claim",
     },
     PERSISTENCE: {
@@ -218,6 +219,9 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (ACTIVATION, PERSISTENCE, "automation-wake"),
     (ADOPTION, ACTIVATION, "configure-and-qualify-a-bot"),
     (IMPLEMENT / "SKILL.md", WORK, "publish-or-update"),
+    (STAGE, WORK, "publish-or-update"),
+    (SETUP / "RECORD-FORMAT.md", STAGE, "setup-or-evolve--implement-publish"),
+    (EVOLVE / "DESIGN-WRITEBACK.md", STAGE, "setup-or-evolve--implement-publish"),
     (ROUTES, WORK, "spec-approval-h5"),
     (ROUTES, WORK, "dispatch-and-integrate"),
     (INBOX, WORK, "tasks-board-and-inbox"),
