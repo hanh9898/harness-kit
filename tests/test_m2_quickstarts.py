@@ -56,8 +56,11 @@ def bootstrap_devin(checkout, project, revision, phase="apply", **env):
     runbook = (KIT / "HOST-ADAPTERS.md").read_text(encoding="utf-8")
     section = runbook.split("## Devin project links\n", 1)[1].split("\n## ", 1)[0]
     (command,) = re.findall(r"```sh\n(.*?)\n```", section, re.DOTALL)
+    if phase == "apply":
+        command += " --apply"
     return subprocess.run(
-        ["sh", "-c", command, "bootstrap", phase],
+        ["sh", "-c", command],
+        cwd=project,
         env={**os.environ, "KIT": str(checkout), "PROJECT": str(project), "KIT_COMMIT": revision, **env},
         capture_output=True,
         text=True,
@@ -71,7 +74,36 @@ def test_devin_inspect_leaves_project_untouched(devin_project):
     assert str(project) in result.stdout
     assert revision in result.stdout
     assert all(skill_id in result.stdout for skill_id in HARNESS_IDS)
+    assert "No changes made" in result.stdout
     assert not list(project.iterdir())
+
+
+def test_devin_readme_quickstart_from_empty_project(devin_project):
+    remote, project, revision = devin_project
+    readme = (ROOT / "README.md").read_text()
+    section = readme.split("### Devin:", 1)[1].split("\n### ", 1)[0]
+    clone, preview, apply = re.findall(r"```sh\n(.*?)\n```", section, re.DOTALL)
+    env = {key: value for key, value in os.environ.items() if key not in {"KIT", "KIT_COMMIT", "PROJECT"}}
+    env.update(
+        GIT_CONFIG_COUNT="1",
+        GIT_CONFIG_KEY_0=f"url.{remote.as_uri()}.insteadOf",
+        GIT_CONFIG_VALUE_0="https://github.com/hanh9898/harness-kit.git",
+    )
+    checkout = project.parent / "harness-kit"
+    assert not checkout.exists()
+    assert not list(project.iterdir())
+    result = subprocess.run(
+        ["sh", "-ec", f"{clone}\ntest ! -e .devin\n{preview}\ntest ! -e .devin\ncd ..\n{apply}\ntest ! -e .devin"],
+        cwd=project, env=env, text=True, capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert f"Review: https://github.com/hanh9898/harness-kit/commit/{revision}" in result.stdout
+    assert "No changes made" in result.stdout
+    assert "Created 4 project links" in result.stdout
+    assert set(path.name for path in (project / ".devin/skills").iterdir()) == set(HARNESS_IDS)
+    for skill_id in HARNESS_IDS:
+        assert (project / ".devin/skills" / skill_id).resolve() == checkout / "skills/harness" / skill_id
+    assert subprocess.run(["git", "-C", checkout, "symbolic-ref", "-q", "HEAD"]).returncode == 1
 
 
 def test_devin_links_preserve_tool_and_never_overwrite(devin_project):
@@ -89,14 +121,15 @@ def test_devin_links_preserve_tool_and_never_overwrite(devin_project):
     assert copied.stdout == ""
     rejected_copy = bootstrap_devin(checkout, project, revision)
     assert rejected_copy.returncode == 2
-    assert "existing entry does not resolve" in rejected_copy.stderr
+    assert "Existing skill conflicts" in rejected_copy.stderr
     assert all((entries / name / "SKILL.md").is_file() for name in HARNESS_IDS)
     assert all(not path.is_symlink() for path in entries.iterdir())
 
     shutil.rmtree(entries)
     first = bootstrap_devin(checkout, project, revision)
     assert first.returncode == 0, first.stderr
-    assert first.stdout.startswith("usage: library")
+    assert "Created 4 project links" in first.stdout
+    assert "Library helper verified" in first.stdout
     assert {path.name for path in entries.iterdir()} == set(HARNESS_IDS)
     for path in entries.iterdir():
         assert path.is_symlink()
@@ -106,7 +139,7 @@ def test_devin_links_preserve_tool_and_never_overwrite(devin_project):
 
     second = bootstrap_devin(checkout, project, revision)
     assert second.returncode == 0, second.stderr
-    assert second.stdout == first.stdout
+    assert "Already linked" in second.stdout
     assert entries.stat().st_ctime_ns == directory_before.st_ctime_ns
     for path in entries.iterdir():
         target, stat_before = initial[path.name]
@@ -145,7 +178,7 @@ def test_devin_registration_checks_the_pin_and_clean_checkout_before_writing(dev
     (checkout / "untracked").touch()
     dirty = bootstrap_devin(checkout, project, revision)
     assert dirty.returncode == 2
-    assert "checkout is not clean" in dirty.stderr
+    assert "Checkout is not clean" in dirty.stderr
     assert not (project / ".devin").exists()
 
 
@@ -160,32 +193,57 @@ def test_devin_registration_rejects_redirected_skills_directory(devin_project, t
     result = bootstrap_devin(checkout, project, revision)
 
     assert result.returncode == 2
-    assert "not a project-local directory" in result.stderr
+    assert "Not a project-local directory" in result.stderr
     assert not list(outside.iterdir())
 
 
 @pytest.mark.parametrize(
-    ("missing", "expected_error"),
-    [("python3", "python3"), ("realpath", "realpath"), (None, "cannot run the pinned Library helper")],
-    ids=["missing-python3", "missing-realpath", "failing-helper"],
+    ("broken", "expected_error"),
+    [("git", "git"), ("library", "Cannot run the Library helper")],
 )
-def test_devin_registration_checks_runtime_before_writing(devin_project, tmp_path, missing, expected_error):
+def test_devin_registration_checks_runtime_before_writing(devin_project, tmp_path, broken, expected_error):
     checkout, project, revision = devin_project
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    for command in {"sh", "git", "realpath", "mkdir", "ln", "python3"} - {missing}:
-        executable = bin_dir / command
-        if missing is None and command == "python3":
-            executable.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-            executable.chmod(0o755)
-        else:
-            executable.symlink_to(shutil.which(command))
-
+    (bin_dir / "sh").symlink_to(shutil.which("sh"))
+    (bin_dir / "python3").symlink_to(sys.executable)
+    if broken == "library":
+        (bin_dir / "git").symlink_to(shutil.which("git"))
+        (checkout / "kit/scripts/library").write_text("#!/usr/bin/env python3\nraise SystemExit(1)\n")
+        subprocess.run(["git", "-C", checkout, "-c", "user.name=Fixture",
+                        "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false",
+                        "commit", "-qam", "Break Library"], check=True)
+        revision = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"], text=True).strip()
     result = bootstrap_devin(checkout, project, revision, PATH=str(bin_dir))
 
     assert result.returncode == 2
     assert expected_error in result.stderr
     assert not (project / ".devin").exists()
+
+
+def test_devin_registration_checks_the_library_launcher(devin_project, tmp_path):
+    checkout, project, revision = devin_project
+    bin_dir = tmp_path / "git-only"
+    bin_dir.mkdir()
+    (bin_dir / "git").symlink_to(shutil.which("git"))
+    result = subprocess.run(
+        [sys.executable, "-IB", checkout / "kit/scripts/install-devin",
+         "--project", project, "--commit", revision, "--apply"],
+        env={**os.environ, "PATH": str(bin_dir)},
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 2
+    assert "Cannot run the Library helper" in result.stderr
+    assert "python3" in result.stderr
+    assert not list(project.iterdir())
+
+
+def test_devin_registration_ignores_inherited_python_startup_settings(devin_project):
+    checkout, project, revision = devin_project
+    result = bootstrap_devin(checkout, project, revision, "inspect",
+                             PYTHONHOME=str(project / "missing"), PYTHONPATH=str(project))
+    assert result.returncode == 0, result.stderr
+    assert not list(project.iterdir())
 
 
 @pytest.mark.parametrize("subdir", [False, True], ids=["same-checkout", "nested-project"])
@@ -199,8 +257,25 @@ def test_devin_registration_does_not_dirty_the_pinned_checkout(devin_project, su
     result = bootstrap_devin(checkout, project, revision)
 
     assert result.returncode == 2
-    assert "outside the pinned kit checkout" in result.stderr
+    assert "outside the Kit checkout" in result.stderr
     assert not (project / ".devin").exists()
+
+
+def test_devin_registration_refuses_global_home(devin_project):
+    checkout, home, revision = devin_project
+    result = bootstrap_devin(checkout, home, revision, HOME=str(home))
+    assert result.returncode == 2
+    assert "not a home or filesystem root" in result.stderr
+    assert not list(home.iterdir())
+
+
+@pytest.mark.parametrize("path", ["", "."], ids=["empty", "relative"])
+def test_devin_registration_requires_absolute_project_scope(devin_project, path):
+    checkout, project, revision = devin_project
+    result = bootstrap_devin(checkout, project, revision, PROJECT=path)
+    assert result.returncode == 2
+    assert "--project must be an absolute project path" in result.stderr
+    assert not list(project.iterdir())
 
 
 def test_host_adapters_cover_each_capability_and_its_fallback():

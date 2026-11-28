@@ -90,6 +90,14 @@ def test_strict_clean_and_max_total(tmp_path):
     assert r.returncode == 1 and "exceeds limit" in r.stdout
 
 
+def test_max_total_aggregates_descriptions_across_skills(tmp_path):
+    skill(tmp_path, "skills", "a", "---\nname: a\ndescription: abc\n---\n")
+    skill(tmp_path, "skills", "b", "---\nname: b\ndescription: def\n---\n")
+    r = run("--root", tmp_path, "--dir", "skills", "--max-total", "5", "--strict")
+    assert r.returncode == 1
+    assert "Total 6 characters exceeds limit 5" in r.stdout
+
+
 def test_comment_only_description_warns(tmp_path):
     skill(tmp_path, "skills", "example", "---\nname: example\ndescription: # TODO\n---\n")
     r = run("--root", tmp_path, "--dir", "skills", "--strict")
