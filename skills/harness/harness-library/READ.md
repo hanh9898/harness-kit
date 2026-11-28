@@ -17,15 +17,15 @@ Resolve the skill's real directory; `library` and `kit` below mean the
 executables in `<skill-dir>/../../../kit/scripts/`, not assumed PATH entries.
 Resolve `<pinned-catalog>` to the absolute `kit/` directory at the consumer's
 verified distribution revision. Pass `--kit-dir <pinned-catalog>` to Library
-commands that read supplied resources, even when the bundle is the verified
-pin. If you cannot verify the [pin](../../../kit/LIBRARY.md#pin-the-consumer-catalog),
-stop mixed search and supplied reads. Do not retry with the bundled catalog.
+commands that read supplied core resources, even when the bundle is the
+verified pin. If you cannot verify the [pin](../../../kit/LIBRARY.md#pin-the-consumer-catalog),
+stop mixed search and supplied core reads. Do not retry with the bundled catalog.
 Exact saved-resource reads need only the verified store.
 
 For a verified binding, use `library --store <selected-path> --require-existing-store search <term> --kit-dir <pinned-catalog>`:
-text matching is literal, not semantic. Narrow queries on truncation; an
-empty result proves nothing beyond that scope. Open only useful candidates via
-`kit --dir <pinned-catalog> show <id>` for supplied resources or
+text matching is literal, not semantic. Narrow queries on truncation. Search
+covers the core catalog and selected store, not optional methods. Open only
+useful candidates via `kit --dir <pinned-catalog> show <id>` for core resources or
 `library --store <selected-path> show <id>` for saved resources. Check the
 supplied hit's retrieval path against the pin first. Pass the same `--dir`
 to targeted lists where useful. The group index classifies resources, not
@@ -36,8 +36,9 @@ confirm the consumer's pack pin as well as its core and store binding. Pass
 only confirmed static facts or user needs to `pack-discover`; do not guess
 required facts or treat literal core matches as pack results. Offer neutral
 names from `matches`, individually or under the scenario names in `groups`.
-Ask which exact ID to open. Use `pack-show` with the same binding, then
-check the method's conditions. An explicit `pack-browse` request can list
+Ask which exact ID to open. Use
+`library --store <selected-path> --pack-binding <verified-binding> pack-show <method-id>`
+and check the method's conditions. An explicit `pack-browse` request can list
 methods without trigger facts; browsing is not a suitability claim.
 
 For Bot role templates, use the pinned commands above. Look up the exact
@@ -48,11 +49,23 @@ as needed, from the pinned distribution revision. The selection snapshot
 covers the catalog row, not the linked instructions. Treat both pieces as
 guidance, not installed Bots, grants, schedules or proof of host readiness.
 
-For a supplied resource use `library --store <selected-path> --require-existing-store selection <id> --source supplied --kit-dir <pinned-catalog>`.
-Use `--source saved` for saved resources; they do not use a catalog.
-Check effective state, source, exact ID and revision (content or catalog
-revision and selection revision as applicable). For supplied history use
+For a supplied core resource use
+`library --store <selected-path> --require-existing-store selection <id> --source supplied --kit-dir <pinned-catalog>`.
+For core history use
 `library --store <selected-path> --require-existing-store selection-history <id> --source supplied --kit-dir <pinned-catalog>`.
+
+For a method from the selected optional pack, keep the same verified binding
+used to open it:
+
+- Selection: `library --store <selected-path> --pack-binding <verified-binding> selection <method-id> --source supplied`.
+- History: `library --store <selected-path> --pack-binding <verified-binding> selection-history <method-id> --source supplied`.
+
+The binding pins both core and pack. Do not substitute a core-only
+`--kit-dir` lookup for a pack read or fall back to it if a binding fails.
+
+Use `--source saved` for saved resources; they do not use a catalog or pack.
+Check effective state, source, exact ID and revision (content or distribution
+revision and selection revision as applicable).
 History can outlive a catalog. Check the pin independently. Revision 0 and
 empty history are valid only after a ready-store read. The same ID in
 `supplied` and `saved` means distinct resources.
@@ -68,7 +81,8 @@ for the readback and provenance plus `lineage_ref` or `hold_ref` when relevant.
 
 | Source | Revision and snapshot evidence |
 | --- | --- |
-| `supplied` | Use the revision of the catalog actually read as `distribution_revision`. For an available snapshot from that same read, use `current_snapshot.sha256` as `digest`. |
+| `supplied` (core) | Use the revision of the core catalog actually read as `distribution_revision`. For an available snapshot from that read, use `current_snapshot.sha256` as `digest`. |
+| `supplied` (optional method) | Use the verified pack distribution revision or index pin as `distribution_revision`, not the core revision. Use the available bound selection's `current_snapshot.sha256` as `digest`. Keep `pack-show` provenance and `body_sha256` in the evidence from the same binding. |
 | `saved` | Use `current_snapshot.revision` as `content_revision`; omit it if unavailable. A saved snapshot does not require a digest. |
 
 Keep selection revision separate from content/distribution revision. Check
@@ -79,10 +93,6 @@ content. Pin the template and linked content to the same distribution
 revision. If store, scope, revision or identity is unverified, return the
 blocker rather than guessing a handoff. A possible rename is a hold, not
 proof of lineage.
-
-For a supplied optional method, record the verified pack distribution or
-index pin rather than the core revision. Keep the verified body digest with
-the provenance evidence.
 
 The consumer must reread the live selection with the same store, scope and pin
 before an independently authorized application. Disabled,

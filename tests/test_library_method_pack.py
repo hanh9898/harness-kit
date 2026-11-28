@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import shlex
 import shutil
 import sqlite3
 from contextlib import closing
@@ -148,6 +149,37 @@ def test_browse_views_share_ids_and_open_only_selected_body(ready):
     blocked(call(ready, "pack-show", "../index.json"), "Unknown method ID")
     blocked(call(ready, "pack-browse", "--scenario", "unknown"), "Unknown method scenario")
     assert result(call(ready, "search", BLIND, with_binding=False))["total"] == 0
+
+
+def test_read_guide_separates_core_and_pack_selection(ready):
+    store, _, core, binding = ready
+    guide = (ROOT / "skills/harness/harness-library/READ.md").read_text(encoding="utf-8")
+    examples = [code for code in guide.split("`")[1::2] if code.startswith("library ")]
+    missing = "zz-cycle5-no-candidate-f36fb"
+
+    def read_example(operation, placeholder, identity):
+        commands = [code for code in examples if f" {operation} {placeholder} " in code]
+        assert len(commands) == 1, f"Expected one {operation} example for {placeholder}"
+        values = {placeholder: identity, "<selected-path>": store,
+                  "<pinned-catalog>": core, "<verified-binding>": binding}
+        return run(CLI, *(values.get(arg, arg) for arg in shlex.split(commands[0])[1:]))
+
+    before = files(store.parent)
+    core_state = result(read_example("selection", "<id>", "software-factory"))
+    assert core_state["effective"]
+    assert core_state["current_snapshot"]["reference"] == "legos.csv#software-factory"
+    assert result(read_example("selection-history", "<id>", "software-factory")) == []
+
+    pack_state = result(read_example("selection", "<method-id>", BLIND))
+    assert pack_state["available"] and pack_state["effective"]
+    assert pack_state["current_snapshot"]["reference"] == f"index.json#{BLIND}"
+    assert result(read_example("selection-history", "<method-id>", BLIND)) == []
+
+    assert not result(read_example("selection", "<id>", missing))["available"]
+    blocked(read_example("selection", "<method-id>", missing), f"Unknown method ID: {missing}")
+    assert result(read_example("selection-history", "<id>", missing)) == []
+    blocked(read_example("selection-history", "<method-id>", missing), f"Unknown method ID: {missing}")
+    assert files(store.parent) == before
 
 
 def test_pack_reads_preserve_sqlite_and_sidecar_bytes(bound, no_write_host):
