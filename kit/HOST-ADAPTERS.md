@@ -49,10 +49,10 @@ it, report `ambiguous` and block the dependent step.
 
 | Host | Harness entries | Optional Inbox and Memory |
 | --- | --- | --- |
-| Devin | Use [project-local links](#devin-project-links). If Devin returns another project's Source, open a target-only session and recheck. Qualify persistence with a fresh worker from the correct Bot. | Prefer the qualified native exact IDs. Do not register same-ID skills to shadow them. If native is unqualified, explicitly select a collision-free external or operator route per the HOST references, or keep the capability off. |
-| Pi | Choose the [local package or one-session skill directory](../README.md#pi--package); invoke `/skill:harness-setup` and the other entries. Use `/reload` or a clean session after a source change. Choose trust explicitly; `pi list --approve` applies to that command only. Package loading does not apply a role. | Add `--skill "$KIT/skills/bot/<id>"` for each selected skill and invoke `/skill:<id>` after checking for conflicts. |
-| Claude Code | Choose the [plugin route](../README.md#claude-code--plugin); use `claude --plugin-dir "$KIT"` for one session. For installation, verify marketplace and settings scope; user scope is the default. Reload or start a new session, then invoke `/harness-kit:harness-setup` and the other qualified names. | Link the selected directory to project-local `.claude/skills/<id>` and invoke `/<id>` only after checking for conflicts. |
-| Codex | Choose the [plugin or project-local links](../README.md#codex--plugin), not both. In a new session, check `/plugins` for the plugin and `/skills` or the `$` picker, then invoke `$harness-setup` and the other entries. Verify runner discovery separately. | Link the selected directory to project-local `.agents/skills/<id>` and invoke `$<id>` only after checking for conflicts. |
+| Devin | Use [project links](#project-links) and invoke the exact ID. If Devin returns another project's Source, open a target-only session and recheck. Qualify persistence with a fresh worker from the correct Bot. | Prefer the qualified native exact IDs. Do not register same-ID skills to shadow them. If native is unqualified, explicitly select a collision-free external or operator route per the HOST references, or keep the capability off. |
+| Pi | Choose [project links](#project-links) or a [package](#plugin-and-package-alternatives). Review project trust separately and invoke `/skill:harness-setup` and the other entries. Use `/reload` or a clean session after a source change. | Add `--skill "$KIT/skills/bot/<id>"` for each selected skill and invoke `/skill:<id>` after checking for conflicts. |
+| Claude Code | Choose [project links](#project-links) or the [plugin](#plugin-and-package-alternatives). Start a fresh session; use `/harness-setup` for links and the plugin-qualified name for the plugin. | Link the selected directory to project-local `.claude/skills/<id>` and invoke `/<id>` only after checking for conflicts. |
+| Codex | Choose [project links](#project-links) or the [plugin](#plugin-and-package-alternatives). In a new session, use `/skills` or the `$` picker, then invoke `$harness-setup` and the other entries. Verify runner discovery separately. | Link the selected directory to project-local `.agents/skills/<id>` and invoke `$<id>` only after checking for conflicts. |
 
 For opt-in routes, follow [Inbox HOST](../skills/bot/bot-inbox/HOST.md) and
 [Memory HOST](../skills/bot/bot-memory/HOST.md). Do not change default package
@@ -82,19 +82,23 @@ Do not register all discovery topics as public commands to avoid that distinctio
 If the host requires changing default registration, report the gap and leave the
 route off.
 
-## Devin project links
+<a id="devin-project-links"></a>
+
+## Project links
 
 Use a clean, complete checkout pinned to a reviewed commit. Linking preserves
 the adjacent `kit/` that a copied skill directory cannot find.
 
 ```sh
-python3 -IB "$KIT/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT"
+python3 -IB "$KIT/kit/scripts/install-project" --host "$HOST" --project "$PROJECT" --commit "$KIT_COMMIT"
 ```
 
 Set `KIT` to the checkout path, `PROJECT` to the absolute path of an existing
-project outside that checkout, and `KIT_COMMIT` to the full reviewed commit. The command
-previews missing project-local links and runs the pinned Library helper
-without writing to the project. A blocked install exits 2.
+project outside that checkout, `KIT_COMMIT` to the full reviewed commit, and
+`HOST` to a value from the [host table](../README.md#install-in-a-project).
+The command previews missing project-local links and runs the pinned Library
+helper without writing to the project. A blocked install exits 2. The earlier
+`install-devin` command still selects Devin links without `--host`.
 
 Rerun with `--apply` only after the project owner approves those links.
 Serialize changes to these paths through inspection, apply, and readback.
@@ -103,12 +107,26 @@ result, inspect the same project again before retrying. The installer accepts
 existing correct links and refuses conflicts instead of replacing them. Do
 not register globally or commit absolute links.
 
-Then invoke `skill_invoke({"skill":"harness-setup"})` and each of the other
-three exact IDs in the intended Devin project and caller. Check the returned
-Source exists under that project, resolves to the pinned file, and matches
-the approved commit and content. Reject a foreign project even when its
-digest matches. A skill list or a successful local helper probe is not native
-evidence. Mark an unprovable source `ambiguous` and block only that route.
+In a fresh session, invoke the four exact IDs using the host's syntax (for
+Devin, use `skill_invoke({"skill":"harness-setup"})` and the other exact IDs).
+Check that the loaded source is the project link or its resolved path in the
+pinned checkout and matches the approved commit and content. Reject a foreign
+project even when its digest matches. In Devin, require the returned Source to
+be under the consuming project. A skill list or a local helper probe does
+not prove invocation. Mark an unprovable source `ambiguous` and block only
+that route.
+
+## Plugin and package alternatives
+
+Use these only with separate approval for the stated scope. Start with the
+same reviewed, clean checkout as above. Do not mix a package or plugin with
+project links for the same host.
+
+| Host | Command and scope |
+| --- | --- |
+| Codex | From the Kit root, run `codex plugin marketplace add "$PWD"`, then `codex plugin add harness-kit@harness-kit`. These write to the active Codex home, not just the project. Check `/plugins` in a new session. See the [marketplace guide](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli). |
+| Claude Code | From the project, run `claude --plugin-dir "$KIT"` for one session and use `/harness-kit:harness-setup`. For a persistent marketplace install, check both the marketplace and plugin scope before writing; the plugin install defaults to user scope. See the [plugin guide](https://code.claude.com/docs/en/plugins). |
+| Pi | From the project, run `pi -e "$KIT"` for one session or `pi install "$KIT" -l` to write a local package declaration. Confirm the source and resolve project trust before loading. See the [Pi package guide](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md). |
 
 ## Bind automation to one Bot
 

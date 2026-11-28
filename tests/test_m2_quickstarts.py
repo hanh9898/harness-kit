@@ -19,6 +19,12 @@ from test_library_selection import decision, initialize_empty_store
 
 
 HARNESS_IDS = ("harness-setup", "harness-evolve", "harness-implement", "harness-library")
+PROJECT_LINKS = {
+    "devin": ".devin/skills",
+    "codex": ".agents/skills",
+    "claude-code": ".claude/skills",
+    "pi": ".pi/skills",
+}
 LIBRARY_ID = "harness-library"
 PREPARE_EXAMPLE = ROOT / "examples" / "devin-prepare"
 PREPARE_IDS = ("harness-m2-to-spec", "harness-m2-to-tickets")
@@ -35,7 +41,7 @@ def devin_project(tmp_path):
     shutil.copytree(PREPARE_EXAMPLE, checkout / "examples" / PREPARE_EXAMPLE.name)
     shutil.copytree(ROOT / ".claude-plugin", checkout / ".claude-plugin")
     shutil.copy2(ROOT / "package.json", checkout)
-    shutil.copytree(KIT, checkout / "kit", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(KIT, checkout / "kit", symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
 
     def git(*args):
         return subprocess.run(
@@ -54,14 +60,15 @@ def devin_project(tmp_path):
 
 def bootstrap_devin(checkout, project, revision, phase="apply", **env):
     runbook = (KIT / "HOST-ADAPTERS.md").read_text(encoding="utf-8")
-    section = runbook.split("## Devin project links\n", 1)[1].split("\n## ", 1)[0]
+    section = runbook.split("## Project links\n", 1)[1].split("\n## ", 1)[0]
     (command,) = re.findall(r"```sh\n(.*?)\n```", section, re.DOTALL)
     if phase == "apply":
         command += " --apply"
     return subprocess.run(
         ["sh", "-c", command],
         cwd=project,
-        env={**os.environ, "KIT": str(checkout), "PROJECT": str(project), "KIT_COMMIT": revision, **env},
+        env={**os.environ, "KIT": str(checkout), "PROJECT": str(project), "KIT_COMMIT": revision,
+             "HOST": "devin", **env},
         capture_output=True,
         text=True,
     )
@@ -78,12 +85,15 @@ def test_devin_inspect_leaves_project_untouched(devin_project):
     assert not list(project.iterdir())
 
 
-def test_devin_readme_quickstart_from_empty_project(devin_project):
+@pytest.mark.parametrize(("host", "directory"), PROJECT_LINKS.items(), ids=PROJECT_LINKS)
+def test_readme_project_install_from_empty_project(devin_project, host, directory):
     remote, project, revision = devin_project
     readme = (ROOT / "README.md").read_text()
-    section = readme.split("### Devin:", 1)[1].split("\n### ", 1)[0]
+    section = readme.split("## Install in a project", 1)[1].split("\n## ", 1)[0]
     clone, preview, apply = re.findall(r"```sh\n(.*?)\n```", section, re.DOTALL)
-    env = {key: value for key, value in os.environ.items() if key not in {"KIT", "KIT_COMMIT", "PROJECT"}}
+    assert preview.splitlines()[0] == "HOST=devin"
+    preview = preview.replace("HOST=devin", f"HOST={host}", 1)
+    env = {key: value for key, value in os.environ.items() if key not in {"KIT", "KIT_COMMIT", "PROJECT", "HOST"}}
     env.update(
         GIT_CONFIG_COUNT="1",
         GIT_CONFIG_KEY_0=f"url.{remote.as_uri()}.insteadOf",
@@ -93,17 +103,34 @@ def test_devin_readme_quickstart_from_empty_project(devin_project):
     assert not checkout.exists()
     assert not list(project.iterdir())
     result = subprocess.run(
-        ["sh", "-ec", f"{clone}\ntest ! -e .devin\n{preview}\ntest ! -e .devin\ncd ..\n{apply}\ntest ! -e .devin"],
+        ["sh", "-ec", f'{clone}\ntest -z "$(ls -A)"\n{preview}\ntest -z "$(ls -A)"\ncd ..\n{apply}'],
         cwd=project, env=env, text=True, capture_output=True,
     )
     assert result.returncode == 0, result.stderr
     assert f"Review: https://github.com/hanh9898/harness-kit/commit/{revision}" in result.stdout
     assert "No changes made" in result.stdout
     assert "Created 4 project links" in result.stdout
-    assert set(path.name for path in (project / ".devin/skills").iterdir()) == set(HARNESS_IDS)
+    assert "Library helper verified." in result.stdout
+    entries = project / directory
+    assert {path.name for path in project.iterdir()} == {entries.parent.name}
+    assert {path.name for path in project.parent.iterdir()} == {remote.name, project.name, checkout.name}
+    assert {path.name for path in entries.iterdir()} == set(HARNESS_IDS)
     for skill_id in HARNESS_IDS:
-        assert (project / ".devin/skills" / skill_id).resolve() == checkout / "skills/harness" / skill_id
+        assert (entries / skill_id).resolve() == checkout / "skills/harness" / skill_id
     assert subprocess.run(["git", "-C", checkout, "symbolic-ref", "-q", "HEAD"]).returncode == 1
+
+
+@pytest.mark.parametrize("host_args", [[], ["--host", "other"]], ids=["missing", "unknown"])
+def test_project_install_requires_an_explicit_supported_host(devin_project, host_args):
+    checkout, project, revision = devin_project
+    result = subprocess.run(
+        [sys.executable, "-IB", checkout / "kit/scripts/install-project",
+         "--project", project, "--commit", revision, "--apply", *host_args],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 2
+    assert "--host" in result.stderr
+    assert not list(project.iterdir())
 
 
 def test_devin_links_preserve_tool_and_never_overwrite(devin_project):
@@ -182,15 +209,16 @@ def test_devin_registration_checks_the_pin_and_clean_checkout_before_writing(dev
     assert not (project / ".devin").exists()
 
 
-def test_devin_registration_rejects_redirected_skills_directory(devin_project, tmp_path):
+@pytest.mark.parametrize(("host", "directory"), PROJECT_LINKS.items(), ids=PROJECT_LINKS)
+def test_project_install_rejects_redirected_skills_directory(devin_project, tmp_path, host, directory):
     checkout, project, revision = devin_project
     outside = tmp_path / "out-of-scope"
     outside.mkdir()
-    devin_dir = project / ".devin"
-    devin_dir.mkdir()
-    (devin_dir / "skills").symlink_to(outside, target_is_directory=True)
+    entries = project / directory
+    entries.parent.mkdir()
+    entries.symlink_to(outside, target_is_directory=True)
 
-    result = bootstrap_devin(checkout, project, revision)
+    result = bootstrap_devin(checkout, project, revision, HOST=host)
 
     assert result.returncode == 2
     assert "Not a project-local directory" in result.stderr

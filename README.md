@@ -5,18 +5,13 @@ resources for a project's development workflow. It includes a
 [read-only catalog CLI](kit/README.md#look-something-up). The kit does not
 include an execution service or a tracker.
 
-## Register skills for a project
+<a id="devin-project-local-links"></a>
 
-Pin a complete checkout to a reviewed commit. Keep each skill next to its
-references and the shared `kit/`; copying a skill directory alone can break its
-helper paths. Get approval for the project registration before applying it.
-Choose one route per host. None of these routes is native-qualified by B8.
+## Install in a project
 
-### Devin: project-local links
-
-Start at the root of your project with Git and Python 3. For a first trial,
-use an empty disposable project. Run the blocks in the same shell and
-directory; stop if a step fails. First, clone to a new sibling
+Start at the root of your project with Git, Python 3, and filesystem symlink
+support. For a first trial, use an empty disposable project. Run these blocks
+in the same shell and stop if a step fails. First, clone to a new sibling
 `../harness-kit` directory and print the exact commit to review:
 
 ```sh
@@ -27,62 +22,43 @@ PROJECT=$(pwd -P) &&
   printf 'Review: https://github.com/hanh9898/harness-kit/commit/%s\n' "$KIT_COMMIT"
 ```
 
-Review that commit before running any Kit code. Then preview the project links
-without writing to your project:
+Review that commit before running any Kit code. Choose the host explicitly:
+
+| Host | `HOST` | Project skill directory | Setup invocation |
+| --- | --- | --- | --- |
+| [Devin](kit/HOST-ADAPTERS.md#devin-project-links) | `devin` | `.devin/skills/` | Exact ID `harness-setup` |
+| [Codex](https://developers.openai.com/codex/skills) | `codex` | `.agents/skills/` | `$harness-setup` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `claude-code` | `.claude/skills/` | `/harness-setup` |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | `pi` | `.pi/skills/` | `/skill:harness-setup` |
+
+Set `HOST` once, using the value from the table, and preview without writing
+to your project:
 
 ```sh
-python3 -IB "$PROJECT/../harness-kit/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT"
+HOST=devin
+python3 -IB "$PROJECT/../harness-kit/kit/scripts/install-project" --host "$HOST" --project "$PROJECT" --commit "$KIT_COMMIT"
 ```
 
 Only after the project owner approves the listed links, apply them:
 
 ```sh
-python3 -IB "$PROJECT/../harness-kit/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT" --apply
+python3 -IB "$PROJECT/../harness-kit/kit/scripts/install-project" --host "$HOST" --project "$PROJECT" --commit "$KIT_COMMIT" --apply
 ```
 
-This links only the four default Harness skills into this project's
-`.devin/skills/`. It does not install upstream or optional Bot skills,
-configure a Bot or tracker, or grant effects.
-Open a Devin session for the consuming project, invoke `harness-setup` by exact
-ID, and verify its Source. See [Devin project links](kit/HOST-ADAPTERS.md#devin-project-links)
-for existing checkouts, verification, and conflicts.
+This links only the four default Harness skills. It does not install upstream
+or optional Bot skills, configure a Bot or tracker, or grant effects. Open a
+fresh session in the project and check that the exact skill resolves to the
+reviewed checkout before using it. Installation is not
+[native workflow qualification](docs/harness-v1.md#host--skill--risk).
 
-<a id="codex--plugin"></a>
+The skills follow the [Agent Skills format](https://agentskills.io/specification)
+but use a shared `kit/` outside each skill directory. Keep the checkout intact:
+standalone installs such as `npx skills add` can report success while omitting
+that shared directory, even when the agent directory contains symlinks.
 
-### Codex: plugin
-
-These commands change the active Codex home (normally `~/.codex`), not the
-project checkout. If that scope is approved, run from the root of the pinned
-Harness Kit checkout:
-
-```sh
-codex plugin marketplace add "$PWD"
-codex plugin add harness-kit@harness-kit
-```
-
-Start a new Codex session in the consuming project and verify the skill
-source. If registration must stay in the project, use
-[project-local skill links](https://developers.openai.com/codex/skills) under
-`.agents/skills/` instead. See the
-[Codex marketplace guide](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli).
-
-<a id="claude-code--plugin"></a>
-
-### Claude Code: plugin
-
-Register the local marketplace at project scope, or load the checkout for one
-session through the plugin directory option. Verify the plugin-qualified skill
-name and source. See the [adapter guide](kit/HOST-ADAPTERS.md#select-one-entry-route)
-and [Claude Code plugin guide](https://code.claude.com/docs/en/plugins).
-
-<a id="pi--package"></a>
-
-### Pi: package
-
-Use a project-local package or load the skill directory for one session. Confirm
-the package source and review the project's trust settings before loading it.
-See the [adapter guide](kit/HOST-ADAPTERS.md#select-one-entry-route) and
-[Pi package guide](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md).
+See [project links](kit/HOST-ADAPTERS.md#project-links) for existing checkouts,
+conflicts, and source verification. Use [plugin or package routes](kit/HOST-ADAPTERS.md#plugin-and-package-alternatives)
+only instead of project links, not alongside them.
 
 ## Try it without an agent host
 
