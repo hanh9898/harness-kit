@@ -77,10 +77,33 @@ def test_devin_inspect_leaves_project_untouched(devin_project):
     assert "No changes made" in result.stdout
     assert not list(project.iterdir())
 
+
+def test_devin_readme_quickstart_from_empty_project(devin_project):
+    remote, project, revision = devin_project
     readme = (ROOT / "README.md").read_text()
     section = readme.split("### Devin:", 1)[1].split("\n### ", 1)[0]
-    (quickstart,) = re.findall(r"```sh\n(.*?)\n```", section, re.DOTALL)
-    assert f"```sh\n{quickstart}\n```" in (KIT / "HOST-ADAPTERS.md").read_text()
+    clone, preview, apply = re.findall(r"```sh\n(.*?)\n```", section, re.DOTALL)
+    env = {key: value for key, value in os.environ.items() if key not in {"KIT", "KIT_COMMIT", "PROJECT"}}
+    env.update(
+        GIT_CONFIG_COUNT="1",
+        GIT_CONFIG_KEY_0=f"url.{remote.as_uri()}.insteadOf",
+        GIT_CONFIG_VALUE_0="https://github.com/hanh9898/harness-kit.git",
+    )
+    checkout = project.parent / "harness-kit"
+    assert not checkout.exists()
+    assert not list(project.iterdir())
+    result = subprocess.run(
+        ["sh", "-ec", f"{clone}\ntest ! -e .devin\n{preview}\ntest ! -e .devin\n{apply}"],
+        cwd=project, env=env, text=True, capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert f"Review: https://github.com/hanh9898/harness-kit/commit/{revision}" in result.stdout
+    assert "No changes made" in result.stdout
+    assert "Created 4 project links" in result.stdout
+    assert set(path.name for path in (project / ".devin/skills").iterdir()) == set(HARNESS_IDS)
+    for skill_id in HARNESS_IDS:
+        assert (project / ".devin/skills" / skill_id).resolve() == checkout / "skills/harness" / skill_id
+    assert subprocess.run(["git", "-C", checkout, "symbolic-ref", "-q", "HEAD"]).returncode == 1
 
 
 def test_devin_links_preserve_tool_and_never_overwrite(devin_project):

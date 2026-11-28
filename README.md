@@ -5,19 +5,6 @@ resources for a project's development workflow. It includes a
 [read-only catalog CLI](kit/README.md#look-something-up). The kit does not
 include an execution service or a tracker.
 
-## Try it without an agent host
-
-From the root of a complete checkout, run this command with Python 3:
-
-```sh
-python3 -IB kit/scripts/kit show project-instructions
-```
-
-The command prints the supplied project-instructions piece. It does not install
-skills, open a Library store, or write to the checkout. For more local exercises,
-see [draft a spec and tickets](examples/devin-prepare/README.md) and
-[inspect two disabled Bot setups](examples/bot-first-run/README.md).
-
 ## Register skills for a project
 
 Pin a complete checkout to a reviewed commit. Keep each skill next to its
@@ -27,20 +14,37 @@ Choose one route per host. None of these routes is native-qualified by B8.
 
 ### Devin: project-local links
 
-With Git and Python 3, set `KIT` to the complete checkout, `KIT_COMMIT` to
-the full reviewed commit, and `PROJECT` to the consuming project. For a
-first trial, choose a separate disposable project. Preview the install:
+Start at the root of your project with Git and Python 3. For a first trial,
+use an empty disposable project. Run the blocks in the same shell and
+directory; stop if a step fails. First, clone to a new sibling
+`../harness-kit` directory and print the exact commit to review:
 
 ```sh
-python3 -IB "$KIT/kit/scripts/install-devin" --project "$PROJECT" --commit "$KIT_COMMIT"
+git clone https://github.com/hanh9898/harness-kit.git ../harness-kit &&
+  git -C ../harness-kit switch --detach &&
+  KIT_COMMIT=$(git -C ../harness-kit rev-parse HEAD) &&
+  printf 'Review: https://github.com/hanh9898/harness-kit/commit/%s\n' "$KIT_COMMIT"
 ```
 
-After the project owner approves the listed links, rerun with `--apply`.
-This links only the four default Harness skills. It does not install upstream
-or optional Bot skills, configure a Bot or tracker, or grant any effects.
+Review that commit before running any Kit code. Then preview the project links
+without writing to your project:
+
+```sh
+python3 -IB ../harness-kit/kit/scripts/install-devin --project "$PWD" --commit "$KIT_COMMIT"
+```
+
+Only after the project owner approves the listed links, apply them:
+
+```sh
+python3 -IB ../harness-kit/kit/scripts/install-devin --project "$PWD" --commit "$KIT_COMMIT" --apply
+```
+
+This links only the four default Harness skills into this project's
+`.devin/skills/`. It does not install upstream or optional Bot skills,
+configure a Bot or tracker, or grant effects.
 Open a Devin session for the consuming project, invoke `harness-setup` by exact
 ID, and verify its Source. See [Devin project links](kit/HOST-ADAPTERS.md#devin-project-links)
-for verification and conflicts.
+for existing checkouts, verification, and conflicts.
 
 <a id="codex--plugin"></a>
 
@@ -78,6 +82,19 @@ Use a project-local package or load the skill directory for one session. Confirm
 the package source and review the project's trust settings before loading it.
 See the [adapter guide](kit/HOST-ADAPTERS.md#select-one-entry-route) and
 [Pi package guide](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md).
+
+## Try it without an agent host
+
+From the root of a complete checkout, run this command with Python 3:
+
+```sh
+python3 -IB kit/scripts/kit show project-instructions
+```
+
+The command prints the supplied project-instructions piece. It does not install
+skills, open a Library store, or write to the checkout. For more local exercises,
+see [draft a spec and tickets](examples/devin-prepare/README.md) and
+[inspect two disabled Bot setups](examples/bot-first-run/README.md).
 
 ## Choose a skill
 
