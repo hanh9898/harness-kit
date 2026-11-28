@@ -32,9 +32,11 @@ Expected output:
 OK: v1 prepare handoff shape is valid
 ```
 
-The sample file lives under `$tmp`; the exit trap removes it. Python bytecode
-writes are disabled, so the command writes nothing outside that temporary
-directory. This checks shape only: references are not resolved, and no agent
-host, tracker, or native Evolve route is invoked or qualified. See the
+The sample file is written under `$tmp`, and the exit trap removes it. Python
+bytecode writes are disabled, so the command writes no files outside that
+temporary fixture. `mktemp -d` honors `TMPDIR`; set `TMPDIR` to a location
+outside the checkout if you want the temporary fixture itself outside it. This
+checks shape only: references are not resolved, and no agent host, tracker, or
+native Evolve route is invoked or qualified. See the
 [Evolve skill](../../skills/harness/harness-evolve/SKILL.md) for its actual
 workflow and separate effect gates.

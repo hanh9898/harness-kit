@@ -54,11 +54,13 @@ keys omitted):
 }
 ```
 
-The input, database, and any SQLite journal/sidecar writes are confined to
-`$tmp`; `show` reads that fixture. The exit trap removes all of it. Python
-bytecode writes are disabled, so the checkout is not a write target. Reading an
-existing Library store requires Linux x86-64 or ARM64 with Landlock ABI 3 or
-later; on unsupported hosts the CLI fails closed.
+The input, database, and any SQLite journal/sidecar writes are confined to the
+temporary fixture under `$tmp`; `show` reads that fixture, and the exit trap
+removes it. Python bytecode writes are disabled. `mktemp -d` honors `TMPDIR`; set
+`TMPDIR` to a location outside the checkout if you want the temporary fixture
+itself outside the checkout. Reading an existing Library store requires Linux
+x86-64 or ARM64 with Landlock ABI 3 or later; on unsupported hosts the CLI
+fails closed.
 
 This is a disposable local CLI fixture, not a configured consumer store. It
 does not invoke an agent host, change a selection, or qualify a native Library
