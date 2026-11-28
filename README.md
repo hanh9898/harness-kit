@@ -105,8 +105,12 @@ Python environment first.
 python3 -I tools/check_boundary.py --strict
 python3 tools/check_kit.py --dir kit
 python3 tools/skill_budget.py
+python3 -I tools/check_markdown_links.py
 python3 -m pytest -q -p no:cacheprovider
 ```
+
+The Markdown check validates fragments in Markdown targets and a directory's
+`README.md`; fragments on non-Markdown files are intentionally skipped.
 
 The [B8 evidence and pilot runbook](docs/harness-v1.md) separate local and
 fixture results from unqualified native routes. The
