@@ -127,6 +127,9 @@ see [draft a spec and tickets](examples/devin-prepare/README.md),
 
 ## Choose a skill
 
+Use the [task-to-skill navigation map](docs/task-navigation.md) to connect a
+goal with its skill, target profile, terminology, and next documents.
+
 For a repository request, start with the `repo-only` profile in an
 interactive session unless the current mode is already known. Use
 `bot-only` for work bound to a Bot without a repository, or `repo-and-bot`
