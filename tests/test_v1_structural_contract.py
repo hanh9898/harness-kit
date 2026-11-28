@@ -28,6 +28,7 @@ ROUTES = IMPLEMENT / "ROUTES.md"
 ACTIVATION = SETUP / "ACTIVATION.md"
 WORK = IMPLEMENT / "WORK.md"
 ADOPTION = EVOLVE / "ADOPTION.md"
+WRITEBACK = EVOLVE / "DESIGN-WRITEBACK.md"
 INBOX = SKILLS / "bot/bot-inbox/SKILL.md"
 MEMORY = SKILLS / "bot/bot-memory/SKILL.md"
 PERSISTENCE = Path("kit/PERSISTENCE.md")
@@ -217,6 +218,7 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (ACTIVATION, ROUTES, "route-readiness"),
     (ACTIVATION, PERSISTENCE, "automation-wake"),
     (ADOPTION, ACTIVATION, "configure-and-qualify-a-bot"),
+    (WRITEBACK, WORK, "publish-or-update"),
     (IMPLEMENT / "SKILL.md", WORK, "publish-or-update"),
     (ROUTES, WORK, "spec-approval-h5"),
     (ROUTES, WORK, "dispatch-and-integrate"),
@@ -226,7 +228,7 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (LIBRARY_SKILL / "READ.md", LIBRARY, "configured-store-reads"),
     (LIBRARY_SKILL / "WRITE.md", LIBRARY, "guarded-writes"),
     *((source, PERSISTENCE, "continuation-handoff") for source in (
-        SETUP / "SKILL.md", SETUP / "RESUME.md", EVOLVE / "DESIGN-WRITEBACK.md",
+        SETUP / "SKILL.md", SETUP / "RESUME.md", WRITEBACK,
         IMPLEMENT / "SKILL.md", LIBRARY_SKILL / "SKILL.md",
     )),
 ])
@@ -332,6 +334,10 @@ def test_checked_in_devin_registrations_only_expose_default_entries():
 @pytest.mark.parametrize(("source", "heading", "policy"), [
     (ACTIVATION, "Install required upstream skills", "Confirm Setup is in Apply before entering this route."),
     (WORK, "Spec approval (H5)", "Match the exact spec reference and revision"),
+    (WRITEBACK, "Before sending a publish handoff", "For a material change, verify current approval by the decision owner for the exact draft reference and revision, material diff, decision basis and scope."),
+    (WRITEBACK, "Before sending a publish handoff", "Reuse an unchanged split decision only if its basis and scope still match."),
+    (WRITEBACK, "Before sending a publish handoff", "A publish grant is not split approval."),
+    (WRITEBACK, "Before sending a publish handoff", "keep the draft and return the blocker without sending `publish`"),
     (INBOX, "Validate and record replies", "must match both the card and the live subject"),
     (PERSISTENCE, "Automation wake", "Chat, @mentions, Bot messages, direct requests and Inbox replies never wake a Bot."),
     (WORK, "Tasks board and Inbox", "Inbox cards and replies do not authorize a Tasks claim"),
