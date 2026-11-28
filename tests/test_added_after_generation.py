@@ -1,9 +1,13 @@
 """Post-generation additions (ticket 07, step 1): lego review-checklist-for-harnesses, two rules and three detail updates.
 After initial generation, CSV is authoritative; the generator and seeds do not track these additions."""
 import csv
+import json
 import re
 
+import pytest
+
 from conftest import KIT, KIT_CLI, run
+from test_library_selection import initialize_empty_store
 
 
 def rows(name):
@@ -55,3 +59,34 @@ def test_d04_detail_records_the_disagreement_without_picking_a_side():
     d = rows("legos.csv")["stop-hook"]["detail"].lower()
     assert "disagree" in d and "not settled" in d
     assert "warn first" in d and "does not pick a side" in d
+
+
+def library_search(store, query):
+    result = run(KIT / "scripts" / "library", "--store", store, "--require-existing-store",
+                 "search", query, "--kit-dir", KIT, "--limit", "20")
+    if "cannot enforce a no-write SQLite open on this host" in result.stderr:
+        pytest.skip("Host cannot enforce strict Library reads")
+    assert result.returncode == 0, result.stderr
+    return {match["id"] for match in json.loads(result.stdout)["matches"]}
+
+
+@pytest.mark.parametrize("query", [
+    "reusable guidance",
+    "resource library",
+    "save draft",
+    "personal resource",
+    "origin update",
+    "disable supplied resource",
+    "restore supplied resource",
+    "promote reusable material",
+])
+def test_reusable_resource_library_is_discoverable_for_lifecycle_needs(tmp_path, query):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "reusable-resource-library" in library_search(store, query)
+
+
+def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tmp_path):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "project-instructions" in library_search(store, "project instructions")
