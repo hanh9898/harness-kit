@@ -260,6 +260,7 @@ def find_java() -> str:
     java = shutil.which(os.environ.get("JAVA", "java"))
     if java is None:
         raise RuntimeError("Java 17 is required; java was not found on PATH")
+    java = str(Path(java).expanduser().resolve())
     result = subprocess.run([java, "-version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     version = re.search(r'version "(\d+)', result.stdout)
     if result.returncode != 0 or version is None or int(version.group(1)) != 17:

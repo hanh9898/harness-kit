@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -60,6 +62,24 @@ def test_parallel_cases_get_isolated_java_temp_directories(tmp_path):
 
     assert paths[0] != paths[1]
     assert all(path.is_dir() for path in paths)
+
+
+def test_find_java_resolves_relative_environment_path(tmp_path, monkeypatch):
+    executable = tmp_path / "jdk" / "bin" / "java"
+    executable.parent.mkdir(parents=True)
+    executable.write_text('#!/bin/sh\nprintf \'openjdk version "17.0.1"\\n\'\n', encoding="utf-8")
+    executable.chmod(0o755)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JAVA", "./jdk/bin/java")
+
+    java = check_tlc.find_java()
+    result = subprocess.run([java, "-version"], cwd=elsewhere, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    assert Path(java).is_absolute()
+    assert result.returncode == 0
+    assert 'version "17.0.1"' in result.stdout
 
 
 def test_verify_jar_rejects_unpinned_bytes(tmp_path):
