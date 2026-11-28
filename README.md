@@ -154,19 +154,28 @@ needs a canonical ticket, a verified route, and authority at the effect target.
 
 ## Check the source
 
-Run these checks from the root of the checkout. Install pytest in your
-Python environment first.
+Run these checks from the root of the checkout. Install pytest and the pinned
+Markdown parser dependency with:
+
+```sh
+python3 -m pip install pytest -r requirements-markdown-links.txt
+```
 
 ```sh
 python3 -I tools/check_boundary.py --strict
 python3 tools/check_kit.py --dir kit
 python3 -I tools/skill_budget.py --root . --dir skills --max-total 2500 --strict
+python3 -I tools/check_markdown_links.py
 python3 -m pytest -q -p no:cacheprovider
 ```
 
+The Markdown check validates fragments in Markdown targets and a directory's
+`README.md`; fragments on non-Markdown files are intentionally skipped.
+Reported source lines identify the containing Markdown block, not the exact
+position of wrapped links.
+
 See the [CLI contract](kit/CLI.md) for documented command flags, exit codes,
 output streams, write capability and error next steps.
-
 See [Contributing](CONTRIBUTING.md) for the development environment, checks,
 and pull-request gate.
 
