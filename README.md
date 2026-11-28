@@ -79,8 +79,9 @@ instead.
 
 Use the [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugins)
 with local scope on **both** commands. This enables the plugin for you in this
-project via `.claude/settings.local.json` and uses Claude's plugin cache. The
-declaration contains a machine-local path; don't commit it.
+project via `.claude/settings.local.json`. Claude Code loads this local plugin
+from the checkout, so keep it in place at the reviewed commit. The declaration
+contains a machine-local path; don't commit it.
 
 ```sh
 claude plugin marketplace add "$KIT" --scope local &&
