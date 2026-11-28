@@ -214,6 +214,7 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (DISCOVERY, ACTIVATION, "verify-upstream-prerequisites"),
     (ACTIVATION, PROPOSAL, "selection-h1"),
     (ACTIVATION, SETUP / "ENVIRONMENT.md", "host-managed-bot-configuration"),
+    (Path("examples/bot-first-run/README.md"), SETUP / "ENVIRONMENT.md", "host-managed-bot-configuration"),
     (ACTIVATION, ROUTES, "project-override-routes"),
     (ACTIVATION, ROUTES, "route-readiness"),
     (ACTIVATION, PERSISTENCE, "automation-wake"),
