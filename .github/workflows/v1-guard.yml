@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Check aggregate skill description budget
+        run: python3 -I tools/skill_budget.py --root . --dir skills --max-total 2500 --strict
       - name: Install pytest
         run: |
           python3 -m venv "$RUNNER_TEMP/v1-guard"
