@@ -43,7 +43,8 @@ or blocked, and who needs to do what next, as applicable.
 | Internal value | What a person sees |
 | --- | --- |
 | `repo-only` | Only this repository |
-| `AwaitSpecApproval` | The draft is ready for the spec owner to review. We won't draft tickets until they approve it. |
+| `AwaitSpecApproval`, approval missing | The draft is ready for the spec owner to review. We won't draft tickets until they approve it. |
+| `AwaitSpecApproval`, approval unverifiable | I couldn't confirm approval for this version. I'll check the approval record before we draft tickets. |
 | `Unknown` after a send | I couldn't confirm whether the ticket was created. I'll check the tracker before trying again. |
 
 Keep status values, route names, keys and IDs in records, logs and handoffs
