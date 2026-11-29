@@ -87,9 +87,10 @@ carries its exact values. If a reply fails, revise the instructions and repeat.
 ### Render replies backed by a record
 
 When a Bot or skill answers from verified status data, use the
-[reader status renderer](READER-STATUS.md) to present it. Keep confirmed actions,
-unconfirmed outcomes and the reader's next step separate. The caller supplies
-the record; the generated role does not reconstruct it from a chat message.
+[reader status renderer](READER-STATUS.md). The caller supplies the record and
+presents the rendered reply without waiting for the generated role. Keep
+confirmed actions, unconfirmed outcomes and the reader's next step separate.
+The generated role does not reconstruct the record from a chat message.
 
 ## Vietnamese conversation and consumer language
 

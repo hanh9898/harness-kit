@@ -28,11 +28,14 @@ accept the record from generated prose or infer it from an opaque status code.
 python3 -IB kit/scripts/render-reader-status record.json
 ```
 
-On a host that supports this path, bind a no-argument `render_reader_status`
-tool to this command and the caller's record. Present successful stdout
-directly as plain text; do not send the model's paraphrase or append other
-text. Keep source records and diagnostics out of the visible reply. If the
-renderer fails, stop this route without a status claim. If the host cannot
-present stdout directly or has no verified record, the path is unavailable:
-the general reader instructions still apply, but they are not a verified
+The caller runs the command directly and presents successful stdout as plain
+text. Do not wait for the Bot or skill to call a tool, paraphrase the result,
+or append text. If the generated role needs the same reply for context, the
+host may expose a no-argument `render_reader_status` tool bound to the same
+verified record. The tool never decides what to display.
+
+Keep source records and diagnostics out of the visible reply. If the renderer
+fails, stop this route without a status claim. If the host cannot present
+stdout directly or has no verified record, the path is unavailable: the
+general reader instructions still apply, but they are not a verified
 rendering path.
