@@ -75,7 +75,7 @@ Then run the node in one working context:
    enabled Library resources at the pin; verify only viable candidates.
    Use the [Library evidence contract](RECORD-FORMAT.md#scoped-library-read-evidence).
    Return the evidence with the node result, even when there are no matches.
-   Do not substitute a raw catalog or CLI. Hold decisions that need a missing
+   Do not substitute a raw catalog or CLI. Hold choices that need a missing
    or blocked result; continue independent work. Candidates are not authority
    to use, install or change them.
 3. Return findings and applicable intents with source refs, route mode,
