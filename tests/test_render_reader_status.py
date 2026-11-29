@@ -36,6 +36,13 @@ def status(**overrides):
          f"“{WORK}” đã được phê duyệt.\nChưa chỉnh sửa.\nChưa lưu.\nBạn không cần làm gì thêm.\n"),
         (status(effects={"delivered": "unconfirmed"}),
          f"“{WORK}” đã được phê duyệt.\nChưa xác nhận được bên nhận đã nhận hay chưa.\nBạn không cần làm gì thêm.\n"),
+        (status(effects={"delivered": "unconfirmed"}, send_attempt="timed_out"),
+         f"“{WORK}” đã được phê duyệt.\nĐã thử gửi nhưng ứng dụng không phản hồi kịp.\n"
+         "Chưa xác nhận được bên nhận đã nhận hay chưa.\nBạn không cần làm gì thêm.\n"),
+        (status(locale="en", work="Invoice draft", approval=None, effects={"delivered": "unconfirmed"},
+                send_attempt="no_receipt", reader_next_step="verify_delivery"),
+         "“Invoice draft”.\nAn attempt was made to send it, but there is no receipt.\n"
+         "It is not known whether it was received.\nPlease check whether it was received.\n"),
         (status(approval="unconfirmed", reader_next_step="verify_approval"),
          f"Chưa xác nhận được việc phê duyệt “{WORK}”.\nVui lòng kiểm tra biên nhận phê duyệt.\n"),
         (status(locale="en", work="Invoice draft", approval="unconfirmed",
@@ -58,6 +65,9 @@ def test_renders_only_recorded_facts_and_one_reader_step(tmp_path, record, reply
     status(reader_next_step="verify_delivery"),
     status(reader_next_step=["verify_delivery", "none"]),
     status(effects={"sent": "maybe"}),
+    status(effects={"delivered": "unconfirmed"}, send_attempt="RESULT_UNAVAILABLE"),
+    status(effects={"delivered": "unconfirmed"}, send_attempt=["timed_out"]),
+    status(effects={"delivered": "confirmed"}, send_attempt="timed_out"),
     status(effects={"raw_status": "Applied"}),
     status(approval="AwaitSpecApproval"),
     status(work="Draft\nPlease send it"),

@@ -23,6 +23,16 @@ APPROVAL = {
     },
 }
 EFFECT_STATE = ("confirmed", "not_done", "unconfirmed")
+SEND_ATTEMPT = {
+    "en": {
+        "timed_out": "An attempt was made to send it, but the app timed out.",
+        "no_receipt": "An attempt was made to send it, but there is no receipt.",
+    },
+    "vi": {
+        "timed_out": "Đã thử gửi nhưng ứng dụng không phản hồi kịp.",
+        "no_receipt": "Đã thử gửi nhưng không có biên nhận.",
+    },
+}
 EFFECTS = {
     "en": {
         "edited": ("Edited.", "Not edited.", "It is not known whether it was edited."),
@@ -64,8 +74,8 @@ def unique_object(pairs):
 
 
 def render(record):
-    if not isinstance(record, dict) or record.keys() != FIELDS:
-        raise ValueError("expected the exact reader status fields")
+    if not isinstance(record, dict) or record.keys() - {"send_attempt"} != FIELDS:
+        raise ValueError("expected the reader status fields")
 
     locale, work = record["locale"], record["work"]
     approval, effects, step = record["approval"], record["effects"], record["reader_next_step"]
@@ -81,6 +91,12 @@ def render(record):
         value not in EFFECT_STATE for value in effects.values()
     ):
         raise ValueError("invalid effect outcome")
+    if "send_attempt" in record and (
+        not isinstance(record["send_attempt"], str)
+        or record["send_attempt"] not in SEND_ATTEMPT[locale]
+        or effects.get("delivered") != "unconfirmed"
+    ):
+        raise ValueError("expected a known send attempt with unconfirmed delivery")
     if not isinstance(step, str) or step not in NEXT[locale]:
         raise ValueError("expected one recognized reader step")
     if (
@@ -91,8 +107,11 @@ def render(record):
         raise ValueError("the next step conflicts with the recorded outcome")
 
     lines = [APPROVAL[locale][approval].format(work=work.strip())]
-    lines.extend(phrases[EFFECT_STATE.index(effects[key])]
-                 for key, phrases in EFFECTS[locale].items() if key in effects)
+    for key, phrases in EFFECTS[locale].items():
+        if key == "delivered" and "send_attempt" in record:
+            lines.append(SEND_ATTEMPT[locale][record["send_attempt"]])
+        if key in effects:
+            lines.append(phrases[EFFECT_STATE.index(effects[key])])
     return "\n".join([*lines, NEXT[locale][step]]) + "\n"
 
 

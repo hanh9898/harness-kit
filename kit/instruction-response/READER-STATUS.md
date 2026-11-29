@@ -10,6 +10,7 @@ accept the record from generated prose or infer it from an opaque status code.
   "work": "Xác nhận mẫu hóa đơn",
   "approval": "approved",
   "effects": {"delivered": "unconfirmed"},
+  "send_attempt": "timed_out",
   "reader_next_step": "none"
 }
 ```
@@ -19,6 +20,10 @@ accept the record from generated prose or infer it from an opaque status code.
 - `effects`: include only relevant `edited`, `saved`, `sent`, or `delivered`
   outcomes. Use `not_done` only for a known non-event; an absent receipt
   supports `unconfirmed`, not `not_done`. Omit an outcome not needed here.
+- `send_attempt` (optional): when delivery is unconfirmed, keep the relevant
+  known cause. Use `timed_out` for a confirmed attempt that timed out or
+  `no_receipt` for a confirmed attempt without a receipt. An absent receipt
+  alone does not prove anyone tried to send it.
 - `reader_next_step`: `none` only when no action is needed from the reader;
   `approve` only when approval is pending and this reader can grant it;
   `verify_approval` or `verify_delivery` only for that unconfirmed outcome,
