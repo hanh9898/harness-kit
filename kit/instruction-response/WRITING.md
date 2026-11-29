@@ -60,10 +60,13 @@ as a link or summary. Use them even if the draft has its own reply format.
 
 ### Prepare standalone instructions
 
-Draft the role's own behavior from the requested scope. For a role that only
-writes replies, do not add checking, updating, sending or saving. Leave
-unspecified triggers, schedules and deadlines out of the draft. For a skill,
-start with native YAML frontmatter before the instruction body. Do not draft
+Draft the role's behavior from the requested scope. Start a reply-only role
+by saying it writes the message from the supplied facts and the reader's
+supplied next step. Writing a message is not sending it. Do not give that role
+instructions to check a system, update, save, send, or escalate. Treat a
+sample's names and titles as inputs unless the role is for that exact case.
+Leave unspecified triggers, schedules and deadlines out. For a skill, start
+with native YAML frontmatter before the instruction body. Do not draft
 or paraphrase the reader instructions; use the helper from the same pinned
 checkout to insert them:
 
