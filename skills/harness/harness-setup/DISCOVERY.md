@@ -70,11 +70,14 @@ Then run the node in one working context:
    effects, return a blocker. Don't invoke user-only wrappers or copy the
    methods. Reuse a load only in the same context and scope/revision with
    evidence that reuse preserves the node-specific result.
-2. Ask `harness-library` directly for the scoped need, not the whole
-   catalog. Compare static repo facts, effective host defaults and relevant
-   enabled Library resources at the pin; verify only viable candidates.
-   Use the [Library evidence contract](RECORD-FORMAT.md#scoped-library-read-evidence).
-   Return the evidence with the node result, even when there are no matches.
+2. Record the focused [lookup requests](RECORD-FORMAT.md#scoped-library-read-evidence)
+   in Setup's context before the topic asks `harness-library`. Record any
+   follow-up request there before it is run; don't infer requests from returned
+   hits. Ask for the scoped need, not the whole catalog. Compare static repo
+   facts, effective host defaults and relevant enabled Library resources at
+   the pin; verify only viable candidates. Return each
+   [scoped result](../harness-library/READ.md#scoped-lookup-result) with the
+   node outcome, even when there are no matches.
    Do not substitute a raw catalog or CLI. Hold choices that need a missing
    or blocked result; continue independent work. Candidates are not authority
    to use, install or change them.

@@ -313,7 +313,7 @@ def test_detached_head_is_a_review_signal_not_a_deploy_verdict(tmp_path):
     assert evidenced_result.returncode == 0, evidenced_report
 
 
-def scoped_library_read(question):
+def scoped_library_request(question):
     return {
         "question": question,
         "consumer_ref": "consumer:docs-reviewer",
@@ -321,9 +321,11 @@ def scoped_library_read(question):
         "store_ref": "store:docs@1",
         "target": "core",
         "pin_ref": "catalog:docs@4",
-        "status": "empty",
-        "evidence_ref": f"read:{question}@1",
     }
+
+
+def scoped_library_read(question):
+    return dict(scoped_library_request(question), status="empty", evidence_ref=f"read:{question}@1")
 
 
 def outcome(path, confirmation="confirm:batch@1", *, status="settled"):
@@ -335,7 +337,9 @@ def outcome(path, confirmation="confirm:batch@1", *, status="settled"):
         "checkpoint_ref": f"checkpoint:{path}@1",
     }
     if status == "settled":
-        result["library_reads"] = [scoped_library_read(f"What is reusable for {path}?")]
+        question = f"What is reusable for {path}?"
+        result["library_requests"] = [scoped_library_request(question)]
+        result["library_reads"] = [scoped_library_read(question)]
     return result
 
 
@@ -387,6 +391,11 @@ def test_design_ready_accepts_branch_specific_confirmations(tmp_path):
     ("matches", 0, ""),
     ("omitted", 1, "missing scoped Library read evidence"),
     ("no-lookup", 1, "missing scoped Library read evidence"),
+    ("no-request", 1, ".library_requests must record"),
+    ("duplicate-request", 1, "duplicates a scoped Library request"),
+    ("duplicate-result", 1, "duplicates a scoped Library result"),
+    ("wrong-bound-store", 1, "store_ref does not match the scoped Library request"),
+    ("wrong-bound-pin", 1, "pin_ref does not match the scoped Library request"),
     ("no-pin", 1, "pin_ref"),
     ("no-store", 1, "store_ref"),
     ("no-result", 1, "evidence_ref"),
@@ -410,7 +419,10 @@ def test_design_ready_accepts_branch_specific_confirmations(tmp_path):
 def test_discovery_library_evidence(tmp_path, case, exit_code, diagnostic):
     record = base_record()
     branch = next(row for row in record["branch_outcomes"] if row["path"] == "Guidance & knowledge")
-    read = scoped_library_read("Which reviewer guidance is reusable?")
+    question = "Which reviewer guidance is reusable?"
+    request = scoped_library_request(question)
+    read = scoped_library_read(question)
+    branch["library_requests"] = [request]
     branch["library_reads"] = [read]
     if case == "matches":
         read.update(status="matches", evidence_ref="read:effective-review-guide@1")
@@ -418,21 +430,32 @@ def test_discovery_library_evidence(tmp_path, case, exit_code, diagnostic):
         del branch["library_reads"]
     elif case == "no-lookup":
         branch["library_reads"].clear()
+    elif case == "no-request":
+        del branch["library_requests"]
+    elif case == "duplicate-request":
+        branch["library_requests"].append(dict(request))
+    elif case == "duplicate-result":
+        branch["library_reads"].append(dict(read, status="matches", evidence_ref="read:contradicts-empty@1"))
+    elif case in ("wrong-bound-store", "wrong-bound-pin"):
+        read["store_ref" if case == "wrong-bound-store" else "pin_ref"] = "different"
     elif case in ("no-pin", "no-store", "no-result"):
         del read[{"no-pin": "pin_ref", "no-store": "store_ref", "no-result": "evidence_ref"}[case]]
     elif case.startswith(("unavailable", "unconfigured")):
         status = case.split("-")[0]
         read.update(status=status, evidence_ref=f"binding:{status}@1")
         if status == "unconfigured":
+            del request["store_ref"]
             del read["store_ref"]
             del read["pin_ref"]
         if case.endswith("-independent"):
             read["independence_ref"] = "evidence:local-guidance-precedence@1"
     elif case.startswith("pack-"):
-        pack_read = dict(
-            read, question="Is a reviewer verification method available?", target="method-pack",
-            pin_ref="pack-binding:review-methods@2", status="unavailable", evidence_ref="pack:binding-blocked@1",
+        pack_request = dict(
+            request, question="Is a reviewer verification method available?", target="method-pack",
+            pin_ref="pack-binding:review-methods@2",
         )
+        branch["library_requests"].append(pack_request)
+        pack_read = dict(pack_request, status="unavailable", evidence_ref="pack:binding-blocked@1")
         if case == "pack-independent":
             pack_read["independence_ref"] = "evidence:local-guidance-precedence@1"
         branch["library_reads"].append(pack_read)
@@ -450,7 +473,7 @@ def test_discovery_library_evidence(tmp_path, case, exit_code, diagnostic):
                 "stale-pin": "pin_ref", "foreign-store": "store_ref", "foreign-scope": "scope_ref",
                 "foreign-consumer": "consumer_ref", "other-question": "question", "core-for-pack": "target",
             }[case]
-            read[field] = "method-pack" if field == "target" else "different"
+            read["reuse"]["read"][field] = "method-pack" if field == "target" else "different"
 
     path, original = write_record(tmp_path, record)
     result = run(TRANSITION, path)

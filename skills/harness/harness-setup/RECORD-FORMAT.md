@@ -141,9 +141,10 @@ confirmed scope decision that explains why the child does not apply. Children
 of a deferred or not-applicable parent may be omitted unless a confirmation
 lists them. A child cannot be settled under an unsettled parent.
 
-A settled branch must include its `library_reads`. For a deferral or
-exclusion, record any lookup already done; if the topic did not run, omit
-the field and keep the approved deferral or exclusion evidence.
+A settled branch must include `library_requests` and matching `library_reads`.
+For a deferral or exclusion, retain any requests made and results obtained;
+omit the fields if none exist and keep the approved deferral or exclusion
+evidence.
 
 Embed handoffs under `handoffs` by operation. `prepare` requires
 `handoffs.prepare`. `verified` requires `prepare`, `publish`, `execute` and
@@ -157,24 +158,19 @@ files, tickets or grants.
 
 ### Scoped Library read evidence
 
-Return one `library_reads` entry per scoped lookup, bound to the question
-the consumer asked. Use the
-[Library read boundary](../harness-library/READ.md) for the binding and
-reopen the cited evidence before accepting a result or reuse. The local
-checker validates shape and consistency, not permissions, result freshness
-or whether a reference actually proves the claim.
+Record each `library_requests` entry before asking Library: `question`,
+`consumer_ref` (the actual consumer), `scope_ref` (the Library scope) and
+`target` (`core` or `method-pack`), with the intended `store_ref` and
+`pin_ref` if known. An optional pack is not a required lookup for a choice
+that does not need it. A required pack lookup cannot be covered by core.
 
-Each entry has `question`, `consumer_ref`, `scope_ref` (the Library scope),
-`target` (`core` or `method-pack`), `status` and `evidence_ref`. Identify
-the actual consumer, not the invoking checkout. A core lookup cannot cover
-a method-pack question. If the question does not need the pack, no pack
-lookup is required.
-
-| Status | What to record |
-| --- | --- |
-| `matches` or `empty` | The verified `store_ref`, `pin_ref` and successful result reference, including a result showing no matches for `empty`. For a pack read, the pin identifies the verified pack binding, not just the core catalog. |
-| `unavailable` | The blocker evidence (such as denied access, a missing configured store or an unverified pin). Record the intended `store_ref` and `pin_ref` if known. Do not use a catalog fallback. |
-| `unconfigured` | Evidence that the consumer scope has no configured binding. Do not set `store_ref`; record the intended `pin_ref` if known. This does not prove an empty or effective selection. |
+Copy Setup's request list from the branch checkpoint, not from the topic's
+answer. Record the [Library result](../harness-library/READ.md#scoped-lookup-result)
+in `library_reads`, at most one per request. The question, consumer, scope
+and target must match; any returned store or pin must match the intended
+one if recorded. Before accepting a result or reuse, reopen the request list
+and cited binding and result evidence. The local checker validates shape
+and consistency, not live permissions, freshness or provenance.
 
 For a blocked read, a settled outcome must cite an `independence_ref` that
 explains why the confirmed choices in that outcome do not need the lookup.

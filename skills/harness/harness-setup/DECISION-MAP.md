@@ -24,12 +24,13 @@ It never settles unasked or unlisted branches. Before moving to the next
 branch, save a checkpoint with the branch path, outcome, confirmation or
 deferral ref, open question or blocker, and the evidence refs needed to reopen it.
 
-Before accepting a topic's outcome, reopen its
+Before accepting a topic outcome, compare its
 [scoped Library evidence](RECORD-FORMAT.md#scoped-library-read-evidence)
-for the question Setup sent. Carry it into the branch checkpoint. Keep any
-choice that needs a missing or blocked read open; record the basis for
-independent choices separately. An approved exclusion or deferral does not
-turn an unrun lookup into a result.
+with Setup's recorded requests and reopen the cited sources. Carry both the
+requests and results into the branch checkpoint. Keep any choice that needs
+a missing or blocked read open; record the basis for independent choices
+separately. An approved exclusion or deferral does not turn an unrun lookup
+into a result.
 
 Validate the local transition record at each state change:
 
