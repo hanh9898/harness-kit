@@ -46,26 +46,39 @@ stdout directly or has no verified record, the path is unavailable: the
 general reader instructions still apply, but they are not a verified
 rendering path.
 
-## Show the reply in Pi
+## Answer an ordinary Pi request
 
-This is an opt-in, local command. Use it only in the session that is authorized
-to read and show the same verified record. Before starting Pi, the operator
-checks the source, work and revision, reader, and allowed next step. Bind the
-file for that session; do not accept a file from chat or reuse a stale binding.
-The command validates the record shape; it does not verify those facts for you.
+A trusted Pi RPC caller can route one ordinary request to the renderer rather
+than asking the model to write a reply. The user submits their usual message or
+uses the existing skill invocation. They do not run another command.
 
-From the pinned Kit checkout, set `RECORD` to the absolute path of that file
-and start Pi with this extension. Other explicit Bot and skill options may
-still be used.
+The caller checks the source, work and revision, reader, and allowed next
+step. It keeps the verified record in a private file that the reader and
+generated role cannot change. It binds that file and the exact UTF-8 prompt
+(including the skill prefix, if used) in a fresh, non-persistent Pi process.
+The prompt hash only matches the request; it is not proof of authority.
+Keep the launch options and RPC connection under the trusted caller's
+control. Do not use a file or status facts supplied by chat.
+
+From the pinned checkout, set `RECORD` to the absolute private file path
+and `PROMPT_SHA256` to the lowercase SHA-256 of the prompt bytes:
 
 ```sh
-pi -e "$PWD/kit/instruction-response/pi-reader-status.ts" --harness-status-record "$RECORD"
+pi --mode rpc --offline --no-session --no-extensions --no-tools \
+  -e "$PWD/kit/instruction-response/pi-reader-status.ts" \
+  --harness-status-record "$RECORD" --harness-status-prompt-sha256 "$PROMPT_SHA256"
 ```
 
-Enter `/harness-reader-status` without arguments. It reads the bound record
-and shows only the renderer's text, without a model turn. A missing or
-invalid binding shows an error rather than a status claim. Pi RPC clients
-must confirm the command is registered before invoking it and display the
-notification's message as plain text. No default installation, automatic
-interception of chat, or equivalent adapter for other hosts is provided.
-Use the CLI above for non-UI callers.
+Send one ordinary RPC `prompt` with that exact text and no attachments.
+Display the `message_end` event's custom message content as plain text, or
+the error notification if the bound reply is unavailable. Close the process
+after the response. The hook runs before skill expansion and model generation;
+no generated role runs on a bound turn. With no binding it leaves normal
+model generation alone. A partial or invalid binding, request mismatch,
+or second request must not fall back to generated status prose.
+
+This hook is not installed by default and does not fetch receipts or grant
+access. It does not cover Pi interactive, print or JSON mode. Harness Kit can
+provide instructions to a native Devin Bot but has no supported hook to
+intercept its ordinary reply and supply trusted status data; the Pi hook
+does not qualify any other host.
