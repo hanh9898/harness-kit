@@ -35,7 +35,7 @@ A changed basis or a material change to ownership, acceptance, dependencies, sco
 | Current and matching | Use the [verified drafting route](ROUTES.md#prepare-only-missing-artifacts) without asking again. |
 | Missing, stale, revoked, or unverifiable | Hold the draft and return `AwaitSpecApproval`. Do not resolve or invoke a ticket drafting route. |
 
-For `AwaitSpecApproval`, return the spec reference, revision, basis, scope, and blocker to the caller. Keep any provisional ticket reference with that checkpoint. The caller resolves the blocker and requests H5 from the authorized spec owner only if a new approval is needed. Resume only on a new `prepare` request. Recheck approval before reassessing a provisional ticket at its original locator.
+For `AwaitSpecApproval`, return the spec reference, revision, basis, scope, and blocker to the caller. Keep any provisional ticket reference with that checkpoint. The caller resolves the blocker and requests H5 from the authorized spec owner only if a new approval is needed. Resume only on a new `prepare` request. Recheck approval on resume. Only then reassess a provisional ticket at its original locator.
 
 ## Publish or update
 
