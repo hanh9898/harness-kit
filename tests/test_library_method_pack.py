@@ -127,16 +127,21 @@ def test_discovery_library_evidence_crosses_setup_intake(ready):
     before = files(root)
     core_empty = run(CLI, "--store", store, "--require-existing-store",
                      "search", core_request["question"], "--kit-dir", core)
-    bound_empty = discover(ready)
-    unbound = discover(ready, binding=False)
+    facts = ("repeated-same-gate",)
+    bound_empty = discover(ready, facts)
+    unbound = discover(ready, facts, binding=False)
     assert result(core_empty)["matches"] == []
     assert bound_empty.stdout == unbound.stdout
     assert result(bound_empty)["matches"] == result(unbound)["matches"] == []
+    assert bound_empty.args[-7:] == [
+        "--pack-binding", str(binding), "pack-discover", "--node", NODE, "--fact", facts[0],
+    ]
+    assert "--pack-binding" not in unbound.args
     assert files(root) == before
 
     def readback(request, response):
         path = root / f"{request['target']}-result.json"
-        path.write_text(response.stdout, encoding="utf-8")
+        write_json(path, {"argv": response.args, "exit": response.returncode, "output": result(response)})
         return dict(request, status="empty", evidence_ref=str(path))
 
     core_read = readback(core_request, core_empty)

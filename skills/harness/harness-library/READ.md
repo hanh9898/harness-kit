@@ -85,6 +85,10 @@ consumer can reopen:
 
 Unbound `pack-discover` can return an empty payload without reading the pack.
 Neither that payload nor a core result answers a method-pack request.
+For a successful pack lookup, cite a receipt that ties the output to the
+actual invocation: verified binding and pin, node, facts passed (including
+none), and exit status. The consumer must reopen the receipt; a binding
+verified separately from the execution does not prove it was used.
 For [reused evidence](../harness-setup/RECORD-FORMAT.md#scoped-library-read-evidence),
 return the earlier successful result with the separate current readback.
 The consumer owns any choice that uses or does not need the result.
