@@ -50,7 +50,8 @@ or blocked, and who needs to do what next, as applicable.
 Keep status values, route names, keys and IDs in records, logs and handoffs
 that need them. Show an authorized reference separately only when the reader
 asks for it or needs it to identify a target, act or verify evidence; explain
-its purpose. Do not turn a missing approval or unconfirmed effect into success.
+its purpose. Keep an unconfirmed effect distinct from a confirmed non-event
+and from a reader who does not need to act.
 
 Use the same rule in generated titles, summaries, specs and tickets. For a
 standalone Bot or skill that talks to people, include the
@@ -59,8 +60,9 @@ as a link or summary. Use them even if the draft has its own reply format.
 
 ### Prepare standalone instructions
 
-Draft the role's own behavior from the requested scope. Leave unspecified
-triggers, schedules, deadlines and actions out of the draft. For a skill,
+Draft the role's own behavior from the requested scope. For a role that only
+writes replies, do not add checking, updating, sending or saving. Leave
+unspecified triggers, schedules and deadlines out of the draft. For a skill,
 start with native YAML frontmatter before the instruction body. Do not draft
 or paraphrase the reader instructions; use the helper from the same pinned
 checkout to insert them:
@@ -78,8 +80,9 @@ Without Python, insert the exact reader instructions after any frontmatter.
 Read back the effective instructions, not the authoring notes. Try a normal
 result and a blocked or uncertain result in fresh sessions on the intended
 host. Check that neither repeats raw source fields or claims unsupported
-effects, and that the machine handoff still carries its exact values. If a
-reply fails, revise the role instructions and repeat before handoff.
+effects (including saying an unconfirmed action did not happen). Check that
+each reply gives one consistent next step and the machine handoff still
+carries its exact values. If a reply fails, revise the instructions and repeat.
 
 ## Vietnamese conversation and consumer language
 
