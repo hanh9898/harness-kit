@@ -62,8 +62,11 @@ def test_d04_detail_records_the_disagreement_without_picking_a_side():
 
 
 def library_search(store, query):
-    result = run(KIT / "scripts" / "library", "--store", store, "--require-existing-store",
-                 "search", query, "--kit-dir", KIT, "--limit", "20")
+    args = [KIT / "scripts" / "library", "--store", store, "--require-existing-store",
+            "search", "--kit-dir", KIT, "--limit", "20"]
+    if query.startswith("-"):
+        args.append("--")
+    result = run(*args, query)
     if "cannot enforce a no-write SQLite open on this host" in result.stderr:
         pytest.skip("Host cannot enforce strict Library reads")
     assert result.returncode == 0, result.stderr
@@ -86,6 +89,8 @@ def library_search(store, query):
     "selected method pack",
     "optional verification method pack",
     "pack binding",
+    "--pack-binding",
+    "verification methods",
     "pack-discover",
     "pack-show",
     "pack-browse",
