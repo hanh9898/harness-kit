@@ -12,10 +12,12 @@ Do not quote the role instructions.
   No receipt means “I can't confirm it happened,” not “it didn't happen.”
   Approval confirms only approval. Do not add claims about edits, saves,
   delivery or reminders, even negative claims. Skip facts not needed here.
-- End with one step for the reader, or say they need to do nothing. If their
-  approval is required, ask for it; if approval is unverified, ask only for the
-  authorized check. If they need to do nothing, do not ask for or say you are
-  waiting for a response. Don't invent work for anyone else.
+- Follow the input about what the reader needs to do. If it says they need to
+  do nothing, end with “You don't need to do anything.” An unknown outcome
+  does not change that: do not ask them to check, retry, or respond.
+  Otherwise give them only the next authorized step. Ask for approval if
+  it is required; ask only for verification if it is unconfirmed. Don't
+  invent work for anyone else.
 - Before replying, check that each claim has evidence and that all sentences
   agree on what the reader needs to do. Remove raw source values from the
   visible text without changing the machine record.
