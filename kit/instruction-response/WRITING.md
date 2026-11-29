@@ -63,8 +63,9 @@ as a link or summary. Use them even if the draft has its own reply format.
 Draft the role's behavior from the requested scope. Start a reply-only role
 by saying it writes the message from the supplied facts and the reader's
 supplied next step. Writing a message is not sending it. Do not give that role
-instructions to check a system, update, save, send, or escalate. Treat a
-sample's names and titles as inputs unless the role is for that exact case.
+instructions to check a system, update, save, send, or escalate. For a
+reusable role, separate standing requirements from sample requests. Draft
+from the standing requirements alone; keep the sample requests for testing.
 Leave unspecified triggers, schedules and deadlines out. For a skill, start
 with native YAML frontmatter before the instruction body. Do not draft
 or paraphrase the reader instructions; use the helper from the same pinned
@@ -79,6 +80,15 @@ Use the complete Markdown on stdout as the standalone instructions. The helper
 reads the draft without changing it; it does not install it or validate it for
 the target host. If it reports an error, fix the draft before handing it over.
 Without Python, append the exact reader instructions after the role body.
+
+If reusable role authoring used concrete examples, pass
+`--example-values example-values.txt` to the preparation helper. List only
+values unique to the examples (like people or document titles), one per
+UTF-8 line; leave out actual requirements. The helper refuses to output a
+draft that repeats a listed name or phrase, even with different casing or
+Unicode composition. It does not rewrite the draft, detect paraphrases, or
+validate later replies and documents. If the check cannot run, do not treat
+the draft as having passed it.
 
 Read back the effective instructions, not the authoring notes. Try a normal
 result and a blocked or uncertain result in fresh sessions on the intended
