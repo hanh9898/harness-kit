@@ -51,12 +51,16 @@ drafting routes).
 Optional: `spec_ref` for a compatible spec and `ticket_ref` for an existing
 ticket to check. A `ticket_ref` is an object with `instance`, `namespace`,
 `id` (references), and `revision`. Its presence does not establish coverage.
+When more tickets are relevant, the caller points to them from the existing
+scoped decision record opened through `decision_ref`. Reopen those links in the
+receiving scope; if required links cannot be supplied or read, report unknown
+coverage for the affected slices rather than dropping the references.
 Use the [preparation route choices](../skills/harness/harness-implement/ROUTES.md#prepare-only-missing-artifacts)
 to identify confirmed gaps even when a ticket exists.
 
-`DesignReady` only marks the design ready to draft. Check artifact compatibility; if both
-artifacts are missing, resolve `to-spec` then `to-tickets`. If only one is
-missing, produce only that artifact. Drafting routes get no publication or
+`DesignReady` only marks the design ready to draft. If the spec is missing,
+resolve `to-spec` first. With a compatible and approved spec, resolve
+`to-tickets` only for confirmed gaps. Drafting routes get no publication or
 effect authority.
 
 ## Setup or Evolve → Implement: `publish`

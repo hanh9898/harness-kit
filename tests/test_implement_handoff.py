@@ -58,6 +58,8 @@ def test_prepare_routes_follow_required_ticket_coverage():
 def test_prepare_handoff_does_not_infer_coverage_from_ticket_presence():
     contract = section(KIT / "STAGE-CONTRACTS.md", "Setup or Evolve → Implement: `prepare`")
     assert "Its presence does not establish coverage." in contract
+    assert "scoped decision record opened through `decision_ref`" in contract
+    assert "required links cannot be supplied or read, report unknown" in contract
     assert "](../skills/harness/harness-implement/ROUTES.md#prepare-only-missing-artifacts)" in contract
 
 

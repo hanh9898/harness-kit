@@ -26,9 +26,10 @@ If another session must pick up the change, use the
 point to the existing record and next step. Keep stage payloads separate.
 
 At `DesignReady`, send [`prepare`](../../../kit/STAGE-CONTRACTS.md#setup-or-evolve--implement-prepare)
-only for missing artifacts. Include only the needed route evidence and any
-compatible `spec_ref` or canonical `ticket_ref`; if both artifacts are missing,
-resolve `to-spec` before `to-tickets`. For example, when only the ticket is missing:
+for a missing spec or confirmed ticket gaps. Include only the needed route
+evidence, any compatible `spec_ref`, and the canonical `ticket_ref` to check;
+keep additional ticket links reachable from the scoped decision record. For
+example, when all ticket work is missing:
 
 ```json
 {
