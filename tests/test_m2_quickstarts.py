@@ -482,6 +482,8 @@ def replay_devin_prepare(handoff, open_ref, h5_receipt=None, *, read_ticket=None
     required = decision["acceptance"]
     gaps = tuple(required)
     if spec_ref and (ticket_ref := handoff.get("ticket_ref")):
+        if decision.get("provisional_ticket_ref") == ticket_ref and "prepare.spec-approved" not in facts:
+            return [], "AwaitSpecApproval", ()
         try:
             record = read_ticket(ticket_ref)
         except (OSError, ValueError):
@@ -525,12 +527,12 @@ def replay_devin_prepare(handoff, open_ref, h5_receipt=None, *, read_ticket=None
     ("unreadable", "", True, [], "Blocked", ()),
     ("conflict", "AB", True, [], "Blocked", ()),
     ("partial without approval", "A", False, [], "AwaitSpecApproval", ()),
-    ("ticket-only intake", "AB", False, ["spec"], "AwaitSpecApproval", ()),
+    ("ticket-only intake", "A", False, ["spec"], "AwaitSpecApproval", ()),
 ])
 def test_devin_prepare_ticket_coverage(
     devin_prepare_records, tmp_path, case, covered, approved, calls, outcome, gaps,
 ):
-    prepare, _, open_ref = devin_prepare_records
+    prepare, records, open_ref = devin_prepare_records
     spec_ref = "inline:verification-spec@1"
     ticket_ref = {"instance": "fixture", "namespace": "harness", "id": "summary", "revision": 1}
     slices = dict(zip("AB", prepare["acceptance"], strict=True))
@@ -567,6 +569,26 @@ def test_devin_prepare_ticket_coverage(
         [routes[call] for call in calls], outcome, tuple(slices[key] for key in gaps),
     )
     assert reads == ([ticket_ref] if "spec_ref" in handoff else [])
+
+    if case == "ticket-only intake":
+        resumed = {**handoff, "spec_ref": spec_ref, "needed_route_refs": handoff["needed_route_refs"][1:]}
+        resume_path = tmp_path / "resume.json"
+        resume_path.write_text(json.dumps(resumed), encoding="utf-8")
+        check_prepare_handoff(resume_path)
+        open_ref(handoff["decision_ref"])["provisional_ticket_ref"] = ticket_ref
+        (tmp_path / "decision.json").write_text(json.dumps(records), encoding="utf-8")
+        reopened, _, open_resumed_ref = read_prepare_records(resume_path)
+
+        assert replay_devin_prepare(reopened, open_resumed_ref, read_ticket=read_ticket) == (
+            [], "AwaitSpecApproval", (),
+        )
+        assert not reads
+        receipt = (spec_ref, handoff["decision_ref"], handoff["scope_ref"])
+        assert replay_devin_prepare(reopened, open_resumed_ref, receipt, read_ticket=read_ticket) == (
+            [routes["tickets"]], "DraftOnly", (slices["B"],),
+        )
+        assert reads == [ticket_ref]
+        print(f"ticket-only resume: read={reads[0]}, drafts={(slices['B'],)}")
 
 
 def test_devin_prepare_fixture_replays_missing_artifacts_and_h5(devin_prepare_records, tmp_path):
