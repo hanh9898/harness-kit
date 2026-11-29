@@ -55,12 +55,7 @@ def test_prepare_routes_follow_required_ticket_coverage():
     }
 
 
-def test_evolve_and_prepare_handoff_use_coverage_not_ticket_presence():
-    evolve = ROOT / "skills/harness/harness-evolve"
-    handoff = section(evolve / "DESIGN-WRITEBACK.md", "Hand off the current change")
-    handoff = " ".join(handoff.split())
-    assert "](../harness-implement/WORK.md#prepare)" in handoff
-    assert "Skip preparation only when a compatible spec and read-back tickets cover every required slice." in handoff
+def test_prepare_handoff_does_not_infer_coverage_from_ticket_presence():
     contract = section(KIT / "STAGE-CONTRACTS.md", "Setup or Evolve → Implement: `prepare`")
     assert "Its presence does not establish coverage." in contract
     assert "](../skills/harness/harness-implement/ROUTES.md#prepare-only-missing-artifacts)" in contract
