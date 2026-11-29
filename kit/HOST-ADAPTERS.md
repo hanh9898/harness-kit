@@ -38,6 +38,11 @@ Use [Bot lifecycle gates](../skills/harness/harness-setup/ACTIVATION.md#configur
 for configuration, rebind and activation. Fixture checks do not qualify
 native invocation, caller ACL, durability or unattended operation.
 
+For an operator-verified approval or delivery reply, Pi can opt into the
+[local reader-status command](instruction-response/READER-STATUS.md#show-the-reply-in-pi).
+It does not bind a receipt store, install a default extension, or enable a
+live trigger.
+
 ## Select one entry route
 
 Use a full checkout pinned to an approved revision. Require authority for
