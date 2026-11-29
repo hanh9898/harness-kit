@@ -84,6 +84,13 @@ effects (including saying an unconfirmed action did not happen). Check that
 each reply gives one consistent next step and the machine handoff still
 carries its exact values. If a reply fails, revise the instructions and repeat.
 
+### Render replies backed by a record
+
+When a Bot or skill answers from verified status data, use the
+[reader status renderer](READER-STATUS.md) to present it. Keep confirmed actions,
+unconfirmed outcomes and the reader's next step separate. The caller supplies
+the record; the generated role does not reconstruct it from a chat message.
+
 ## Vietnamese conversation and consumer language
 
 Use structural habits: clear sections, one point at a time, explicit conditions,

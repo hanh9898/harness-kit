@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Render a trusted status record as a plain-text reply without writes."""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+import unicodedata
+
+
+APPROVAL = {
+    "en": {
+        None: "“{work}”.",
+        "approved": "“{work}” was approved.",
+        "pending": "“{work}” is awaiting approval.",
+        "unconfirmed": "Approval for “{work}” is unconfirmed.",
+    },
+    "vi": {
+        None: "“{work}”.",
+        "approved": "“{work}” đã được phê duyệt.",
+        "pending": "“{work}” đang chờ phê duyệt.",
+        "unconfirmed": "Chưa xác nhận được việc phê duyệt “{work}”.",
+    },
+}
+EFFECT_STATE = ("confirmed", "not_done", "unconfirmed")
+EFFECTS = {
+    "en": {
+        "edited": ("Edited.", "Not edited.", "It is not known whether it was edited."),
+        "saved": ("Saved.", "Not saved.", "It is not known whether it was saved."),
+        "sent": ("Sent.", "Not sent.", "It is not known whether it was sent."),
+        "delivered": ("Received.", "Not received.", "It is not known whether it was received."),
+    },
+    "vi": {
+        "edited": ("Đã chỉnh sửa.", "Chưa chỉnh sửa.", "Chưa xác nhận được nội dung đã được chỉnh sửa hay chưa."),
+        "saved": ("Đã lưu.", "Chưa lưu.", "Chưa xác nhận được nội dung đã được lưu hay chưa."),
+        "sent": ("Đã gửi.", "Chưa gửi.", "Chưa xác nhận được nội dung đã được gửi hay chưa."),
+        "delivered": ("Bên nhận đã nhận được.", "Bên nhận chưa nhận được.", "Chưa xác nhận được bên nhận đã nhận hay chưa."),
+    },
+}
+NEXT = {
+    "en": {
+        "none": "You don't need to do anything.",
+        "approve": "Please review and approve.",
+        "verify_approval": "Please check the approval receipt.",
+        "verify_delivery": "Please check whether it was received.",
+    },
+    "vi": {
+        "none": "Bạn không cần làm gì thêm.",
+        "approve": "Vui lòng xem xét và phê duyệt.",
+        "verify_approval": "Vui lòng kiểm tra biên nhận phê duyệt.",
+        "verify_delivery": "Vui lòng kiểm tra xem bên nhận đã nhận được hay chưa.",
+    },
+}
+FIELDS = {"locale", "work", "approval", "effects", "reader_next_step"}
+
+
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("duplicate field in the status record")
+        obj[key] = value
+    return obj
+
+
+def render(record):
+    if not isinstance(record, dict) or record.keys() != FIELDS:
+        raise ValueError("expected the exact reader status fields")
+
+    locale, work = record["locale"], record["work"]
+    approval, effects, step = record["approval"], record["effects"], record["reader_next_step"]
+    if not isinstance(locale, str) or locale not in APPROVAL:
+        raise ValueError("unsupported language")
+    if not isinstance(work, str) or not work.strip() or any(
+        unicodedata.category(char)[:1] in {"C", "Z"} and char != " " for char in work
+    ):
+        raise ValueError("expected a single plain-text work name")
+    if approval is not None and (not isinstance(approval, str) or approval not in APPROVAL[locale]):
+        raise ValueError("invalid approval outcome")
+    if not isinstance(effects, dict) or effects.keys() - EFFECTS[locale].keys() or any(
+        value not in EFFECT_STATE for value in effects.values()
+    ):
+        raise ValueError("invalid effect outcome")
+    if not isinstance(step, str) or step not in NEXT[locale]:
+        raise ValueError("expected one recognized reader step")
+    if (
+        (step == "approve" and approval != "pending")
+        or (step == "verify_approval" and approval != "unconfirmed")
+        or (step == "verify_delivery" and effects.get("delivered") != "unconfirmed")
+    ):
+        raise ValueError("the next step conflicts with the recorded outcome")
+
+    lines = [APPROVAL[locale][approval].format(work=work.strip())]
+    lines.extend(phrases[EFFECT_STATE.index(effects[key])]
+                 for key, phrases in EFFECTS[locale].items() if key in effects)
+    return "\n".join([*lines, NEXT[locale][step]]) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("record", type=Path)
+    args = parser.parse_args()
+    try:
+        record = json.loads(args.record.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+        reply = render(record)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"Cannot render reader status: {exc}", file=sys.stderr)
+        return 1
+    sys.stdout.buffer.write(reply.encode("utf-8"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

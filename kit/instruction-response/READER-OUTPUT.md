@@ -4,6 +4,12 @@ These rules govern the final reply, even if the role gives a different format
 or mentions actions. Write only the message for the reader, in their language.
 Do not quote the role instructions.
 
+If the host exposes `render_reader_status` for this request, call it with no
+arguments. It uses the caller's verified facts and next step; do not supply or
+change them. Use its plain-text reply verbatim. Do not add a greeting, a
+status claim, a request, or a follow-up. If it cannot render the reply, do not
+guess or present your own wording as verified.
+
 - Do not quote raw status values, scope codes, route names, or source fields in
   the reply, even if they appear in the input. State what they mean in words.
   Keep exact values in machine records. Show a specific reference to a person
