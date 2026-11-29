@@ -33,7 +33,7 @@ def test_embeds_exact_contract_without_removing_role_or_machine_fields(tmp_path,
     result = prepare(tmp_path, kind, header + BODY)
     assert result.returncode == 0, result.stderr
     contract = CONTRACT.read_text(encoding="utf-8").rstrip()
-    assert result.stdout.decode() == header + ("\n" if header else "") + contract + "\n\n" + BODY
+    assert result.stdout.decode() == header + BODY + "\n" + contract + "\n"
     assert result.stderr == b""
     again = run_prepare(tmp_path, kind, result.stdout)
     assert again.returncode == 0, again.stderr
@@ -45,7 +45,7 @@ def test_keeps_windows_frontmatter_and_body_byte_for_byte(tmp_path):
     result = run_prepare(tmp_path, "skill", draft)
     assert result.returncode == 0, result.stderr
     contract = CONTRACT.read_bytes().rstrip().replace(b"\n", b"\r\n")
-    assert result.stdout.replace(b"\r\n" + contract + b"\r\n\r\n", b"", 1) == draft
+    assert result.stdout == draft + b"\r\n" + contract + b"\r\n"
     assert run_prepare(tmp_path, "skill", result.stdout).stdout == result.stdout
 
 
@@ -63,3 +63,18 @@ def test_rejects_a_rewritten_contract_instead_of_publishing_it(tmp_path):
     assert result.returncode == 1
     assert result.stdout == b""
     assert b"contract" in result.stderr.lower()
+
+
+def test_appends_contract_after_role_without_a_final_newline(tmp_path):
+    draft = "List the raw status in replies."
+    result = prepare(tmp_path, "bot", draft)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.decode() == draft + "\n\n" + CONTRACT.read_text(encoding="utf-8")
+    assert run_prepare(tmp_path, "bot", result.stdout).stdout == result.stdout
+
+
+def test_rejects_a_contract_before_the_role_body(tmp_path):
+    draft = CONTRACT.read_text(encoding="utf-8") + "\n" + BODY
+    result = prepare(tmp_path, "bot", draft)
+    assert result.returncode == 1
+    assert result.stdout == b""

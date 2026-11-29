@@ -25,19 +25,22 @@ def prepare(kind, draft, contract):
     if not draft.strip():
         raise ValueError(f"Add instructions below the {kind} draft header.")
 
-    body = draft.lstrip("\r\n")
     newline = "\r\n" if lines[0].endswith("\r\n") else "\n"
-    block = (contract + "\n\n").replace("\n", newline)
+    block = (contract + "\n").replace("\n", newline)
     heading = contract.splitlines()[0]
-    if body.startswith(block):
-        role = body[len(block):]
-        if not role.strip() or heading in role.splitlines():
+    if draft.endswith(block):
+        role = draft[:-len(block)]
+        if not role.strip() or not role.endswith(newline * 2) or heading in role.splitlines():
             raise ValueError("Keep one unedited reader contract and a separate role body.")
         return header + draft
-    if heading in body.splitlines():
+    if heading in draft.splitlines():
         raise ValueError("Remove the edited or misplaced reader contract and prepare the draft again.")
 
-    return (header + newline if header else "") + block + draft
+    if not draft.endswith(newline):
+        draft += newline
+    if not draft.endswith(newline * 2):
+        draft += newline
+    return header + draft + block
 
 
 def main():

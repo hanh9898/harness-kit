@@ -75,7 +75,7 @@ python3 -IB kit/scripts/prepare-reader-instructions skill draft-SKILL.md
 Use the complete Markdown on stdout as the standalone instructions. The helper
 reads the draft without changing it; it does not install it or validate it for
 the target host. If it reports an error, fix the draft before handing it over.
-Without Python, insert the exact reader instructions after any frontmatter.
+Without Python, append the exact reader instructions after the role body.
 
 Read back the effective instructions, not the authoring notes. Try a normal
 result and a blocked or uncertain result in fresh sessions on the intended
