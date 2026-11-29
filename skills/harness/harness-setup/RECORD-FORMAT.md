@@ -184,6 +184,15 @@ pin and result still apply. Cite that readback in `current_check_ref`. If
 the old result is stale, unreadable or for a different binding, read again
 or report the blocker.
 
+```v1-gates
+[
+  {"id": "setup.branch-confirmation", "requires": []},
+  {"id": "setup.branch-checkpoint", "requires": []},
+  {"id": "setup.scoped-library-evidence", "requires": []},
+  {"id": "setup.branch-settled", "requires": ["setup.branch-confirmation", "setup.branch-checkpoint", "setup.scoped-library-evidence"]}
+]
+```
+
 ## Historical formats
 
 Use the following only to interpret existing setup artifacts under `harness/`.
