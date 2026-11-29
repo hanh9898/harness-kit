@@ -147,7 +147,7 @@ def validate_library_reads(outcome, path, errors):
                 errors.append(f"{field}.store_ref is not valid for an unconfigured store")
             if settled and not reference(read.get("independence_ref")):
                 errors.append(
-                    f"{field}: {status} Library read cannot support Library-dependent decisions; "
+                    f"{field}: {status} Library read cannot support Library-dependent choices; "
                     "independence_ref is required to settle only unaffected work"
                 )
         else:
