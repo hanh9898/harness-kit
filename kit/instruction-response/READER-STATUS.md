@@ -27,7 +27,8 @@ accept the record from generated prose or infer it from an opaque status code.
 - `reader_next_step`: `none` only when no action is needed from the reader;
   `approve` only when approval is pending and this reader can grant it;
   `verify_approval` or `verify_delivery` only for that unconfirmed outcome,
-  when the reader is authorized to check it.
+  when the reader is authorized to check it. Use `ask_recipient` only when
+  delivery is unconfirmed and asking the recipient is the authorized check.
 
 ```sh
 python3 -IB kit/scripts/render-reader-status record.json

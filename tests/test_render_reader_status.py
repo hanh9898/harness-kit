@@ -43,6 +43,9 @@ def status(**overrides):
                 send_attempt="no_receipt", reader_next_step="verify_delivery"),
          "“Invoice draft”.\nAn attempt was made to send it, but there is no receipt.\n"
          "It is not known whether it was received.\nPlease check whether it was received.\n"),
+        (status(approval=None, effects={"delivered": "unconfirmed"}, reader_next_step="ask_recipient"),
+         f"“{WORK}”.\nChưa xác nhận được bên nhận đã nhận hay chưa.\n"
+         "Vui lòng hỏi bên nhận xem họ đã nhận được chưa.\n"),
         (status(approval="unconfirmed", reader_next_step="verify_approval"),
          f"Chưa xác nhận được việc phê duyệt “{WORK}”.\nVui lòng kiểm tra biên nhận phê duyệt.\n"),
         (status(locale="en", work="Invoice draft", approval="unconfirmed",
@@ -63,6 +66,7 @@ def test_renders_only_recorded_facts_and_one_reader_step(tmp_path, record, reply
     status(approval="unconfirmed", reader_next_step="approve"),
     status(reader_next_step="verify_approval"),
     status(reader_next_step="verify_delivery"),
+    status(effects={"delivered": "confirmed"}, reader_next_step="ask_recipient"),
     status(reader_next_step=["verify_delivery", "none"]),
     status(effects={"sent": "maybe"}),
     status(effects={"delivered": "unconfirmed"}, send_attempt="RESULT_UNAVAILABLE"),

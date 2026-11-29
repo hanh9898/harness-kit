@@ -53,12 +53,14 @@ NEXT = {
         "approve": "Please review and approve.",
         "verify_approval": "Please check the approval receipt.",
         "verify_delivery": "Please check whether it was received.",
+        "ask_recipient": "Please ask the recipient whether they received it.",
     },
     "vi": {
         "none": "Bạn không cần làm gì thêm.",
         "approve": "Vui lòng xem xét và phê duyệt.",
         "verify_approval": "Vui lòng kiểm tra biên nhận phê duyệt.",
         "verify_delivery": "Vui lòng kiểm tra xem bên nhận đã nhận được hay chưa.",
+        "ask_recipient": "Vui lòng hỏi bên nhận xem họ đã nhận được chưa.",
     },
 }
 FIELDS = {"locale", "work", "approval", "effects", "reader_next_step"}
@@ -102,7 +104,7 @@ def render(record):
     if (
         (step == "approve" and approval != "pending")
         or (step == "verify_approval" and approval != "unconfirmed")
-        or (step == "verify_delivery" and effects.get("delivered") != "unconfirmed")
+        or (step in {"verify_delivery", "ask_recipient"} and effects.get("delivered") != "unconfirmed")
     ):
         raise ValueError("the next step conflicts with the recorded outcome")
 
