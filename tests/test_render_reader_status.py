@@ -37,8 +37,12 @@ def status(**overrides):
         (status(effects={"delivered": "unconfirmed"}),
          f"“{WORK}” đã được phê duyệt.\nChưa xác nhận được bên nhận đã nhận hay chưa.\nBạn không cần làm gì thêm.\n"),
         (status(effects={"delivered": "unconfirmed"}, send_attempt="timed_out"),
-         f"“{WORK}” đã được phê duyệt.\nĐã thử gửi nhưng ứng dụng không phản hồi kịp.\n"
+         f"“{WORK}” đã được phê duyệt.\nĐã thử gửi nhưng hết thời gian chờ.\n"
          "Chưa xác nhận được bên nhận đã nhận hay chưa.\nBạn không cần làm gì thêm.\n"),
+        (status(locale="en", work="Invoice draft", approval=None, effects={"delivered": "unconfirmed"},
+                send_attempt="timed_out", reader_next_step="none"),
+         "“Invoice draft”.\nThe send attempt timed out.\nIt is not known whether it was received.\n"
+         "You don't need to do anything.\n"),
         (status(locale="en", work="Invoice draft", approval=None, effects={"delivered": "unconfirmed"},
                 send_attempt="no_receipt", reader_next_step="verify_delivery"),
          "“Invoice draft”.\nAn attempt was made to send it, but there is no receipt.\n"

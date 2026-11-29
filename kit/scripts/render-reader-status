@@ -25,11 +25,11 @@ APPROVAL = {
 EFFECT_STATE = ("confirmed", "not_done", "unconfirmed")
 SEND_ATTEMPT = {
     "en": {
-        "timed_out": "An attempt was made to send it, but the app timed out.",
+        "timed_out": "The send attempt timed out.",
         "no_receipt": "An attempt was made to send it, but there is no receipt.",
     },
     "vi": {
-        "timed_out": "Đã thử gửi nhưng ứng dụng không phản hồi kịp.",
+        "timed_out": "Đã thử gửi nhưng hết thời gian chờ.",
         "no_receipt": "Đã thử gửi nhưng không có biên nhận.",
     },
 }
