@@ -48,8 +48,11 @@ Required: exactly one of `request` (original non-blank text) or `request_ref`
 `dependency_refs`; `needed_route_refs` (evidence for only the still-needed
 drafting routes).
 
-Optional: compatible `spec_ref` and `ticket_ref`. A `ticket_ref` is an object
-with `instance`, `namespace`, `id` (references), and `revision`.
+Optional: `spec_ref` for a compatible spec and `ticket_ref` for an existing
+ticket to check. A `ticket_ref` is an object with `instance`, `namespace`,
+`id` (references), and `revision`. Its presence does not establish coverage.
+Use the [preparation route choices](../skills/harness/harness-implement/ROUTES.md#prepare-only-missing-artifacts)
+to identify confirmed gaps even when a ticket exists.
 
 `DesignReady` only marks the design ready to draft. Check artifact compatibility; if both
 artifacts are missing, resolve `to-spec` then `to-tickets`. If only one is

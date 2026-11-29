@@ -470,32 +470,113 @@ def test_devin_prepare_example_opens_pinned_fixture_records(devin_prepare_record
         assert "disable-model-invocation: true" not in frontmatter
 
 
+def replay_devin_prepare(handoff, open_ref, h5_receipt=None, *, read_ticket=None):
+    decision = open_ref(handoff["decision_ref"])
+    assert decision["scope_ref"] == handoff["scope_ref"]
+    assert open_ref(decision["basis_ref"])
+    facts = set()
+    spec_ref = handoff.get("spec_ref")
+    if spec_ref and h5_receipt == (spec_ref, handoff["decision_ref"], handoff["scope_ref"]):
+        facts.add("prepare.spec-approved")
+
+    required = decision["acceptance"]
+    gaps = tuple(required)
+    if spec_ref and (ticket_ref := handoff.get("ticket_ref")):
+        try:
+            record = read_ticket(ticket_ref)
+        except (OSError, ValueError):
+            return [], "Blocked", ()
+        if not isinstance(record, dict):
+            return [], "Blocked", ()
+        expected = {
+            "ticket_ref": ticket_ref,
+            "spec_ref": spec_ref,
+            "decision_ref": handoff["decision_ref"],
+            "scope_ref": handoff["scope_ref"],
+            "target": open_ref(handoff["scope_ref"])["target"],
+            "dependency_refs": decision["dependency_refs"],
+        }
+        coverage = record.get("acceptance")
+        if (any(record.get(key) != value for key, value in expected.items())
+                or not isinstance(coverage, list) or not coverage
+                or any(criterion not in required for criterion in coverage)):
+            return [], "Blocked", ()
+        gaps = tuple(criterion for criterion in required if criterion not in coverage)
+
+    calls = []
+    drafts = ()
+    for reference in handoff["needed_route_refs"]:
+        route = open_ref(reference)
+        if route["artifact"] == "spec" and spec_ref:
+            continue
+        if route["artifact"] == "ticket" and not gaps:
+            continue
+        if not facts.issuperset(route["requires"]):
+            return calls, "AwaitSpecApproval", ()
+        calls.append(route["skill_id"])
+        if route["artifact"] == "ticket":
+            drafts = gaps
+    return calls, "DraftOnly", drafts
+
+
+@pytest.mark.parametrize(("case", "covered", "approved", "calls", "outcome", "gaps"), [
+    ("partial", "A", True, ["tickets"], "DraftOnly", ("B",)),
+    ("full", "AB", True, [], "DraftOnly", ()),
+    ("unreadable", "", True, [], "Blocked", ()),
+    ("conflict", "AB", True, [], "Blocked", ()),
+    ("partial without approval", "A", False, [], "AwaitSpecApproval", ()),
+    ("ticket-only intake", "AB", False, ["spec"], "AwaitSpecApproval", ()),
+])
+def test_devin_prepare_ticket_coverage(
+    devin_prepare_records, tmp_path, case, covered, approved, calls, outcome, gaps,
+):
+    prepare, _, open_ref = devin_prepare_records
+    spec_ref = "inline:verification-spec@1"
+    ticket_ref = {"instance": "fixture", "namespace": "harness", "id": "summary", "revision": 1}
+    slices = dict(zip("AB", prepare["acceptance"], strict=True))
+    record = {
+        "ticket_ref": {**ticket_ref, "revision": 2} if case == "conflict" else ticket_ref,
+        "decision_ref": prepare["decision_ref"],
+        "spec_ref": spec_ref,
+        "scope_ref": prepare["scope_ref"],
+        "target": open_ref(prepare["scope_ref"])["target"],
+        "dependency_refs": prepare["dependency_refs"],
+        "acceptance": [slices[key] for key in covered],
+    }
+    path = tmp_path / "summary.json"
+    if case != "unreadable":
+        path.write_text(json.dumps(record), encoding="utf-8")
+    handoff = {**prepare, "ticket_ref": ticket_ref}
+    if case != "ticket-only intake":
+        handoff["spec_ref"] = spec_ref
+    receipt = (spec_ref, prepare["decision_ref"], prepare["scope_ref"]) if approved else None
+
+    reads = []
+
+    def read_ticket(reference):
+        assert reference == ticket_ref
+        reads.append(reference)
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    actual_calls, actual_outcome, actual_gaps = replay_devin_prepare(
+        handoff, open_ref, receipt, read_ticket=read_ticket,
+    )
+    routes = dict(zip(("spec", "tickets"), PREPARE_IDS, strict=True))
+    print(f"{case}: routes={actual_calls}, outcome={actual_outcome}, drafts={actual_gaps}")
+    assert (actual_calls, actual_outcome, actual_gaps) == (
+        [routes[call] for call in calls], outcome, tuple(slices[key] for key in gaps),
+    )
+    assert reads == ([ticket_ref] if "spec_ref" in handoff else [])
+
+
 def test_devin_prepare_fixture_replays_missing_artifacts_and_h5(devin_prepare_records, tmp_path):
     prepare, _, open_ref = devin_prepare_records
     route_refs = prepare["needed_route_refs"]
     spec, tickets = PREPARE_IDS
     approved_spec_ref = "inline:verification-spec@1"
     fixture_h5_receipt = (approved_spec_ref, prepare["decision_ref"], prepare["scope_ref"])
-    ticket_ref = {"instance": "fixture", "namespace": "harness", "id": "draft-check", "revision": 1}
-
     def replay(handoff, open_ref, h5_receipt=None):
-        decision = open_ref(handoff["decision_ref"])
-        assert decision["scope_ref"] == handoff["scope_ref"]
-        assert open_ref(decision["basis_ref"])
-        facts = set()
-        spec_ref = handoff.get("spec_ref")
-        if spec_ref and h5_receipt == (spec_ref, handoff["decision_ref"], handoff["scope_ref"]):
-            facts.add("prepare.spec-approved")
-
-        calls = []
-        for reference in handoff["needed_route_refs"]:
-            route = open_ref(reference)
-            if f'{route["artifact"]}_ref' in handoff:
-                continue
-            if not facts.issuperset(route["requires"]):
-                return calls, "AwaitSpecApproval"
-            calls.append(route["skill_id"])
-        return calls, "DraftOnly"
+        return replay_devin_prepare(handoff, open_ref, h5_receipt)[:2]
 
     assert replay(prepare, open_ref) == ([spec], "AwaitSpecApproval")
     with_spec = {**prepare, "spec_ref": approved_spec_ref}
@@ -503,8 +584,6 @@ def test_devin_prepare_fixture_replays_missing_artifacts_and_h5(devin_prepare_re
     assert replay({**with_spec, "spec_ref": "inline:verification-spec@2"}, open_ref, fixture_h5_receipt) == (
         [], "AwaitSpecApproval",
     )
-    assert replay({**prepare, "ticket_ref": ticket_ref}, open_ref) == ([spec], "DraftOnly")
-    assert replay({**with_spec, "ticket_ref": ticket_ref}, open_ref, fixture_h5_receipt) == ([], "DraftOnly")
     assert replay(with_spec, open_ref, fixture_h5_receipt) == ([tickets], "DraftOnly")
 
     resumed = {

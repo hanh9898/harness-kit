@@ -14,12 +14,12 @@ Use at completion of an applicable interview, including a resumed accepted inter
 
 Use this for a requested Harness change, whether or not it needed an interview.
 Reopen the original decision ID/revision and basis, affected and protected scope,
-acceptance and dependencies. Check the actual spec and ticket for compatibility
-with those inputs, their links and the intended Harness target. Reuse compatible
-references, including manually authored artifacts and legacy records that pass
-the same checks. If both are compatible, skip preparation; reuse the canonical
-ticket rather than publishing again. Do not convert obsolete or conflicting
-references into authority, or silently downgrade an invalid v1 handoff to legacy.
+acceptance and dependencies. Apply [Implement's coverage checks](../harness-implement/WORK.md#prepare)
+to existing artifacts, including manually authored and legacy records. Skip
+preparation only when a compatible spec and read-back tickets cover every
+required slice. Reuse covered tickets rather than publishing them again.
+Do not convert obsolete or conflicting references into authority, or silently
+downgrade an invalid v1 handoff to legacy.
 
 If another session must pick up the change, use the
 [continuation handoff](../../../kit/PERSISTENCE.md#continuation-handoff) to

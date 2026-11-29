@@ -14,10 +14,12 @@ For an unversioned legacy caller or manual record, gather existing references fo
 
 Resolve the original request, decision ID, revision and basis, affected and protected scope, acceptance criteria and prerequisites. Setup requires user confirmation; Evolve may cite actual delegation of that choice. `DesignReady` permits preparation only, with read and drafting authority in scope. Verify that acceptance seams and dependencies still fit the decision. Changes to behavior, scope, target, authority, criteria or accepted risk go back to the caller.
 
-Check both artifacts for compatibility before resolving any drafting route, including manually authored artifacts. Use the [preparation route choices](ROUTES.md#prepare-only-missing-artifacts) and only the evidence for the routes still needed.
+Check existing artifacts, including manually authored ones, before resolving a drafting route. Use only the evidence for the [routes still needed](ROUTES.md#prepare-only-missing-artifacts).
 
 - **Spec:** describe the problem, target behavior, protected scope, design choices and checks through agreed public seams. Confirm only missing details that do not reopen the decision. The spec does not replace an ADR or decision.
 - **Tickets:** each implementation ticket cites one decision/revision and its spec, has a target and acceptance check, and states real dependencies. One small spec and one ticket can be enough. Split into independently checkable slices; for a mechanical migration, stage compatibility, migrate, then remove the old path. State any checks that require the integrated result.
+- **Coverage:** compare each required slice with ticket records you can read at their canonical locator and revision. Match the target, acceptance, dependencies, current decision and spec. Reuse each ticket only for the slices it covers. Keep a ticket received without a compatible spec as a candidate. Check it again against the new spec and its matching approval before counting it as coverage.
+- Report covered slices with their ticket references, confirmed gaps, and slices whose coverage is unknown. If a required record is unreadable or conflicts, stop work that depends on it and report why. Do not treat those slices as missing. Continue any independently verified work.
 - Return compatible artifact references or in-session drafts, plus unresolved points. Persist drafts only where a separate grant allows it. Do not pass posting credentials or effect authority to draft methods. Resolve material split changes at [publication](#publish-or-update).
 
 ### Spec approval (H5)
