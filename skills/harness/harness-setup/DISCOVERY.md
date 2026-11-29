@@ -73,11 +73,15 @@ Then run the node in one working context:
 2. Ask `harness-library` directly for the scoped need, not the whole
    catalog. Compare static repo facts, effective host defaults and relevant
    enabled Library resources at the pin; verify only viable candidates.
-   Do not substitute a raw catalog or CLI. A default or Library entry is
-   not an applied choice; an unreadable source is unknown, not empty.
+   Use the [Library evidence contract](RECORD-FORMAT.md#scoped-library-read-evidence).
+   Return the evidence with the node result, even when there are no matches.
+   Do not substitute a raw catalog or CLI. Hold decisions that need a missing
+   or blocked result; continue independent work. Candidates are not authority
+   to use, install or change them.
 3. Return findings and applicable intents with source refs, route mode,
    route evidence, scope, dependencies, proposed checks and any links or
-   Glossary/ADR refs. An empty node gets add or defer. Otherwise consider
+   Glossary/ADR refs. Offer add or defer for an empty node only after verifying
+   the applicable sources are empty. Otherwise consider
    keep, improve, move layer or replace, and remove. Link only after both
    endpoints are confirmed keep/add; record their actual tree paths. Trace
    consumers and recovery before removal; project removal is not Library
