@@ -62,8 +62,11 @@ def test_d04_detail_records_the_disagreement_without_picking_a_side():
 
 
 def library_search(store, query):
-    result = run(KIT / "scripts" / "library", "--store", store, "--require-existing-store",
-                 "search", query, "--kit-dir", KIT, "--limit", "20")
+    args = [KIT / "scripts" / "library", "--store", store, "--require-existing-store",
+            "search", "--kit-dir", KIT, "--limit", "20"]
+    if query.startswith("-"):
+        args.append("--")
+    result = run(*args, query)
     if "cannot enforce a no-write SQLite open on this host" in result.stderr:
         pytest.skip("Host cannot enforce strict Library reads")
     assert result.returncode == 0, result.stderr
@@ -82,6 +85,15 @@ def library_search(store, query):
     "disable supplied resource",
     "restore supplied resource",
     "shared promotion",
+    "method pack",
+    "selected method pack",
+    "optional verification method pack",
+    "pack binding",
+    "--pack-binding",
+    "verification methods",
+    "pack-discover",
+    "pack-show",
+    "pack-browse",
     "promote reusable material",
 ])
 def test_reusable_resource_library_is_discoverable_for_lifecycle_needs(tmp_path, query):
@@ -94,3 +106,43 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     store = tmp_path / "library.sqlite3"
     initialize_empty_store(store)
     assert "project-instructions" in library_search(store, "project instructions")
+
+
+@pytest.mark.parametrize("query,piece", [
+    ("native installation", "native-harness-installation"),
+    ("Devin installation", "native-harness-installation"),
+    ("install devin", "native-harness-installation"),
+    ("Pi installation", "native-harness-installation"),
+    ("Claude Code installation", "native-harness-installation"),
+    ("Codex installation", "native-harness-installation"),
+    ("native package", "native-harness-installation"),
+    ("project-link route", "native-harness-installation"),
+    ("public CLI", "kit-and-library-cli-contract"),
+    ("CLI flags", "kit-and-library-cli-contract"),
+    ("kit CLI", "kit-and-library-cli-contract"),
+    ("error recovery", "kit-and-library-cli-contract"),
+    ("library fixture", "workflow-quickstart-fixtures"),
+    ("Evolve fixture", "workflow-quickstart-fixtures"),
+    ("quickstart fixture", "workflow-quickstart-fixtures"),
+])
+def test_host_cli_and_fixture_pieces_are_discoverable(tmp_path, query, piece):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert piece in library_search(store, query)
+
+
+@pytest.mark.parametrize("query", [
+    "troubleshooting",
+    "wrong source",
+    "wrong project",
+    "host route",
+    "Library read",
+    "missing helper",
+    "helper mismatch",
+    "configured Library store",
+    "read constraints",
+])
+def test_symptom_troubleshooting_piece_is_discoverable(tmp_path, query):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "harness-symptom-troubleshooting" in library_search(store, query)

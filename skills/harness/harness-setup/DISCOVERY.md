@@ -27,10 +27,14 @@ Setup records each result at that path for H2, even when it batches questions.
 Review all seven before batching actionable questions, authority first.
 Include clear recommendations in the synthesis.
 
-Pass two opens all applicable children, one working context at a time. Take the
-earliest eligible route in table order unless a recorded dependency requires another order. A deferred parent
-skips its children; lack of direction or a blocked dependency holds only
-affected nodes. Continue independent work. Checkpoint through the
+Pass two opens applicable children of settled parents, one working context at
+a time. Take the earliest eligible route in table order unless a recorded
+dependency requires another order. For each out-of-scope child of a settled
+parent, record a confirmed `not-applicable` outcome with the scope reason,
+without opening the topic. A deferred parent skips its children when the
+deferral is approved. A confirmed out-of-scope parent also skips its children.
+Missing direction or a blocked dependency is not an exclusion; hold the
+affected nodes and continue independent work. Checkpoint through the
 [decision map](DECISION-MAP.md); do not checkpoint in a topic.
 
 ## Topic route and result
@@ -66,14 +70,21 @@ Then run the node in one working context:
    effects, return a blocker. Don't invoke user-only wrappers or copy the
    methods. Reuse a load only in the same context and scope/revision with
    evidence that reuse preserves the node-specific result.
-2. Ask `harness-library` directly for the scoped need, not the whole
-   catalog. Compare static repo facts, effective host defaults and relevant
-   enabled Library resources at the pin; verify only viable candidates.
-   Do not substitute a raw catalog or CLI. A default or Library entry is
-   not an applied choice; an unreadable source is unknown, not empty.
+2. Record the focused [lookup requests](RECORD-FORMAT.md#scoped-library-read-evidence)
+   in Setup's context before the topic asks `harness-library`. Record any
+   follow-up request there before it is run; don't infer requests from returned
+   hits. Ask for the scoped need, not the whole catalog. Compare static repo
+   facts, effective host defaults and relevant enabled Library resources at
+   the pin; verify only viable candidates. Return each
+   [scoped result](../harness-library/READ.md#scoped-lookup-result) with the
+   node outcome, even when there are no matches.
+   Do not substitute a raw catalog or CLI. Hold choices that need a missing
+   or blocked result; continue independent work. Candidates are not authority
+   to use, install or change them.
 3. Return findings and applicable intents with source refs, route mode,
    route evidence, scope, dependencies, proposed checks and any links or
-   Glossary/ADR refs. An empty node gets add or defer. Otherwise consider
+   Glossary/ADR refs. Offer add or defer for an empty node only after verifying
+   the applicable sources are empty. Otherwise consider
    keep, improve, move layer or replace, and remove. Link only after both
    endpoints are confirmed keep/add; record their actual tree paths. Trace
    consumers and recovery before removal; project removal is not Library

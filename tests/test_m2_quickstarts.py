@@ -470,32 +470,151 @@ def test_devin_prepare_example_opens_pinned_fixture_records(devin_prepare_record
         assert "disable-model-invocation: true" not in frontmatter
 
 
+def replay_devin_prepare(handoff, open_ref, h5_receipt=None, *, read_ticket=None):
+    decision = open_ref(handoff["decision_ref"])
+    assert decision["scope_ref"] == handoff["scope_ref"]
+    assert open_ref(decision["basis_ref"])
+    facts = set()
+    spec_ref = handoff.get("spec_ref")
+    if spec_ref and h5_receipt == (spec_ref, handoff["decision_ref"], handoff["scope_ref"]):
+        facts.add("prepare.spec-approved")
+
+    required = decision["acceptance"]
+    covered, unknown = set(), set()
+    if spec_ref:
+        candidates = {
+            tuple(sorted(link["ticket_ref"].items())): link.get("slices", required)
+            for link in decision.get("ticket_candidates", [])
+        }
+        if ticket_ref := handoff.get("ticket_ref"):
+            candidates.setdefault(tuple(sorted(ticket_ref.items())), required)
+        if (candidate := decision.get("provisional_ticket_ref")) and (
+            tuple(sorted(candidate.items())) in candidates and "prepare.spec-approved" not in facts
+        ):
+            return [], "AwaitSpecApproval", (), ()
+        common = {
+            "spec_ref": spec_ref,
+            "decision_ref": handoff["decision_ref"],
+            "scope_ref": handoff["scope_ref"],
+            "target": open_ref(handoff["scope_ref"])["target"],
+            "dependency_refs": decision["dependency_refs"],
+        }
+        for locator, slices in candidates.items():
+            ticket_ref = dict(locator)
+            expected = {**common, "ticket_ref": ticket_ref}
+            try:
+                record = read_ticket(ticket_ref)
+            except (OSError, ValueError):
+                record = None
+            if not isinstance(record, dict) or any(record.get(key) != value for key, value in expected.items()):
+                unknown.update(slices)
+                continue
+            coverage = record.get("acceptance")
+            if not isinstance(coverage, list) or not coverage or any(criterion not in slices for criterion in coverage):
+                unknown.update(required)
+                continue
+            covered.update(coverage)
+
+    gaps = tuple(criterion for criterion in required if criterion not in covered | unknown)
+    blocked = tuple(criterion for criterion in required if criterion in unknown)
+    if blocked and not gaps:
+        return [], "Blocked", (), blocked
+
+    calls = []
+    drafts = ()
+    for reference in handoff["needed_route_refs"]:
+        route = open_ref(reference)
+        if route["artifact"] == "spec" and spec_ref:
+            continue
+        if route["artifact"] == "ticket" and not gaps:
+            continue
+        if not facts.issuperset(route["requires"]):
+            return calls, "AwaitSpecApproval", (), blocked
+        calls.append(route["skill_id"])
+        if route["artifact"] == "ticket":
+            drafts = gaps
+    return calls, "Blocked" if blocked else "DraftOnly", drafts, blocked
+
+
+@pytest.mark.parametrize(("case", "covered", "approved", "calls", "outcome", "gaps"), [
+    ("partial", "A", True, ["tickets"], "DraftOnly", ("B",)),
+    ("full", "AB", True, [], "DraftOnly", ()),
+    ("unreadable", "", True, [], "Blocked", ()),
+    ("conflict", "AB", True, [], "Blocked", ()),
+    ("partial without approval", "A", False, [], "AwaitSpecApproval", ()),
+    ("ticket-only intake", "A", False, ["spec"], "AwaitSpecApproval", ()),
+])
+def test_devin_prepare_ticket_coverage(
+    devin_prepare_records, tmp_path, case, covered, approved, calls, outcome, gaps,
+):
+    prepare, records, open_ref = devin_prepare_records
+    spec_ref = "inline:verification-spec@1"
+    ticket_ref = {"instance": "fixture", "namespace": "harness", "id": "summary", "revision": 1}
+    slices = dict(zip("AB", prepare["acceptance"], strict=True))
+    record = {
+        "ticket_ref": {**ticket_ref, "revision": 2} if case == "conflict" else ticket_ref,
+        "decision_ref": prepare["decision_ref"],
+        "spec_ref": spec_ref,
+        "scope_ref": prepare["scope_ref"],
+        "target": open_ref(prepare["scope_ref"])["target"],
+        "dependency_refs": prepare["dependency_refs"],
+        "acceptance": [slices[key] for key in covered],
+    }
+    path = tmp_path / "summary.json"
+    if case != "unreadable":
+        path.write_text(json.dumps(record), encoding="utf-8")
+    handoff = {**prepare, "ticket_ref": ticket_ref}
+    if case != "ticket-only intake":
+        handoff["spec_ref"] = spec_ref
+    receipt = (spec_ref, prepare["decision_ref"], prepare["scope_ref"]) if approved else None
+
+    reads = []
+
+    def read_ticket(reference):
+        assert reference == ticket_ref
+        reads.append(reference)
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    actual_calls, actual_outcome, actual_gaps, blocked = replay_devin_prepare(
+        handoff, open_ref, receipt, read_ticket=read_ticket,
+    )
+    routes = dict(zip(("spec", "tickets"), PREPARE_IDS, strict=True))
+    print(f"{case}: routes={actual_calls}, outcome={actual_outcome}, drafts={actual_gaps}")
+    assert (actual_calls, actual_outcome, actual_gaps) == (
+        [routes[call] for call in calls], outcome, tuple(slices[key] for key in gaps),
+    )
+    assert blocked == (tuple(slices.values()) if outcome == "Blocked" else ())
+    assert reads == ([ticket_ref] if "spec_ref" in handoff else [])
+
+    if case == "ticket-only intake":
+        resumed = {**handoff, "spec_ref": spec_ref, "needed_route_refs": handoff["needed_route_refs"][1:]}
+        resume_path = tmp_path / "resume.json"
+        resume_path.write_text(json.dumps(resumed), encoding="utf-8")
+        check_prepare_handoff(resume_path)
+        open_ref(handoff["decision_ref"])["provisional_ticket_ref"] = ticket_ref
+        (tmp_path / "decision.json").write_text(json.dumps(records), encoding="utf-8")
+        reopened, _, open_resumed_ref = read_prepare_records(resume_path)
+
+        assert replay_devin_prepare(reopened, open_resumed_ref, read_ticket=read_ticket) == (
+            [], "AwaitSpecApproval", (), (),
+        )
+        assert not reads
+        receipt = (spec_ref, handoff["decision_ref"], handoff["scope_ref"])
+        assert replay_devin_prepare(reopened, open_resumed_ref, receipt, read_ticket=read_ticket) == (
+            [routes["tickets"]], "DraftOnly", (slices["B"],), (),
+        )
+        assert reads == [ticket_ref]
+        print(f"ticket-only resume: read={reads[0]}, drafts={(slices['B'],)}")
+
+
 def test_devin_prepare_fixture_replays_missing_artifacts_and_h5(devin_prepare_records, tmp_path):
     prepare, _, open_ref = devin_prepare_records
     route_refs = prepare["needed_route_refs"]
     spec, tickets = PREPARE_IDS
     approved_spec_ref = "inline:verification-spec@1"
     fixture_h5_receipt = (approved_spec_ref, prepare["decision_ref"], prepare["scope_ref"])
-    ticket_ref = {"instance": "fixture", "namespace": "harness", "id": "draft-check", "revision": 1}
-
     def replay(handoff, open_ref, h5_receipt=None):
-        decision = open_ref(handoff["decision_ref"])
-        assert decision["scope_ref"] == handoff["scope_ref"]
-        assert open_ref(decision["basis_ref"])
-        facts = set()
-        spec_ref = handoff.get("spec_ref")
-        if spec_ref and h5_receipt == (spec_ref, handoff["decision_ref"], handoff["scope_ref"]):
-            facts.add("prepare.spec-approved")
-
-        calls = []
-        for reference in handoff["needed_route_refs"]:
-            route = open_ref(reference)
-            if f'{route["artifact"]}_ref' in handoff:
-                continue
-            if not facts.issuperset(route["requires"]):
-                return calls, "AwaitSpecApproval"
-            calls.append(route["skill_id"])
-        return calls, "DraftOnly"
+        return replay_devin_prepare(handoff, open_ref, h5_receipt)[:2]
 
     assert replay(prepare, open_ref) == ([spec], "AwaitSpecApproval")
     with_spec = {**prepare, "spec_ref": approved_spec_ref}
@@ -503,8 +622,6 @@ def test_devin_prepare_fixture_replays_missing_artifacts_and_h5(devin_prepare_re
     assert replay({**with_spec, "spec_ref": "inline:verification-spec@2"}, open_ref, fixture_h5_receipt) == (
         [], "AwaitSpecApproval",
     )
-    assert replay({**prepare, "ticket_ref": ticket_ref}, open_ref) == ([spec], "DraftOnly")
-    assert replay({**with_spec, "ticket_ref": ticket_ref}, open_ref, fixture_h5_receipt) == ([], "DraftOnly")
     assert replay(with_spec, open_ref, fixture_h5_receipt) == ([tickets], "DraftOnly")
 
     resumed = {
@@ -522,6 +639,47 @@ def test_devin_prepare_fixture_replays_missing_artifacts_and_h5(devin_prepare_re
     shutil.copy2(PREPARE_EXAMPLE / "decision.json", tmp_path)
     reopened, _, open_resumed_ref = read_prepare_records(resumed_path)
     assert replay(reopened, open_resumed_ref, fixture_h5_receipt) == ([tickets], "DraftOnly")
+
+
+@pytest.mark.parametrize("second_ticket_readable", [True, False], ids=["full", "mixed"])
+def test_devin_prepare_checks_linked_tickets_by_slice(devin_prepare_records, second_ticket_readable):
+    prepare, _, open_ref = devin_prepare_records
+    spec_ref = "inline:verification-spec@1"
+    a, b = prepare["acceptance"]
+    first_ref = {"instance": "fixture", "namespace": "harness", "id": "ordered", "revision": 1}
+    second_ref = {**first_ref, "id": "empty"}
+    handoff = {**prepare, "spec_ref": spec_ref, "ticket_ref": first_ref}
+    receipt = (spec_ref, prepare["decision_ref"], prepare["scope_ref"])
+    decision = open_ref(prepare["decision_ref"])
+    decision["ticket_candidates"] = [
+        {"ticket_ref": first_ref, "slices": [a]},
+        {"ticket_ref": second_ref, "slices": [b]},
+    ] if second_ticket_readable else [{"ticket_ref": first_ref, "slices": [a]}]
+    reads = []
+
+    def read_ticket(ref):
+        reads.append(ref)
+        if not second_ticket_readable:
+            raise PermissionError("access denied")
+        return {
+            "ticket_ref": ref,
+            "spec_ref": spec_ref,
+            "decision_ref": prepare["decision_ref"],
+            "scope_ref": prepare["scope_ref"],
+            "target": open_ref(prepare["scope_ref"])["target"],
+            "dependency_refs": prepare["dependency_refs"],
+            "acceptance": [a if ref == first_ref else b],
+        }
+
+    observed = replay_devin_prepare(handoff, open_ref, receipt, read_ticket=read_ticket)
+    calls, outcome, drafts, blocked = observed
+    print(f"linked coverage: routes={calls}, outcome={outcome}, drafts={drafts}, unknown={blocked}, reads={len(reads)}")
+    if second_ticket_readable:
+        assert observed == ([], "DraftOnly", (), ())
+        assert reads == [first_ref, second_ref]
+    else:
+        assert observed == ([PREPARE_IDS[1]], "Blocked", (b,), (a,))
+        assert reads == [first_ref]
 
 
 def unique_object(pairs):

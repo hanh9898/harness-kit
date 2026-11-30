@@ -14,21 +14,22 @@ Use at completion of an applicable interview, including a resumed accepted inter
 
 Use this for a requested Harness change, whether or not it needed an interview.
 Reopen the original decision ID/revision and basis, affected and protected scope,
-acceptance and dependencies. Check the actual spec and ticket for compatibility
-with those inputs, their links and the intended Harness target. Reuse compatible
-references, including manually authored artifacts and legacy records that pass
-the same checks. If both are compatible, skip preparation; reuse the canonical
-ticket rather than publishing again. Do not convert obsolete or conflicting
-references into authority, or silently downgrade an invalid v1 handoff to legacy.
+acceptance and dependencies. Apply [Implement's coverage checks](../harness-implement/WORK.md#prepare)
+to existing artifacts, including manually authored and legacy records. Skip
+preparation only when a compatible spec and read-back tickets cover every
+required slice. Reuse covered tickets rather than publishing them again.
+Do not convert obsolete or conflicting references into authority, or silently
+downgrade an invalid v1 handoff to legacy.
 
 If another session must pick up the change, use the
 [continuation handoff](../../../kit/PERSISTENCE.md#continuation-handoff) to
 point to the existing record and next step. Keep stage payloads separate.
 
 At `DesignReady`, send [`prepare`](../../../kit/STAGE-CONTRACTS.md#setup-or-evolve--implement-prepare)
-only for missing artifacts. Include only the needed route evidence and any
-compatible `spec_ref` or canonical `ticket_ref`; if both artifacts are missing,
-resolve `to-spec` before `to-tickets`. For example, when only the ticket is missing:
+for a missing spec or confirmed ticket gaps. Include only the needed route
+evidence, any compatible `spec_ref`, and the canonical `ticket_ref` to check;
+keep additional ticket links reachable from the scoped decision record. For
+example, when all ticket work is missing:
 
 ```json
 {
@@ -46,15 +47,29 @@ resolve `to-spec` before `to-tickets`. For example, when only the ticket is miss
 
 Drafting does not publish, claim or authorize execution. Without permission to
 persist the draft, return it inline as `DraftOnly`; do not invent a durable ref.
+
+### Before sending a publish handoff
+
+Reopen the authoritative draft at the exact revision and check its prerequisites.
+Apply the [publish and readback gate](../harness-implement/WORK.md#publish-or-update):
+
+1. **H6: split approval.** Compare the draft with the current split decision.
+   For a material change, verify current approval by the decision owner for the
+   exact draft reference and revision, material diff, decision basis and scope.
+   Reuse an unchanged split decision only if its basis and scope still match.
+2. **H7: publish authority.** Verify the Harness target and a separate live grant
+   for the exact draft revision, payload, destination and create or update.
+   A publish grant is not split approval.
+
+If any check fails or cannot be verified, keep the draft and return the blocker
+without sending `publish`. A missing, wrong, ambiguous or shared namespace blocks
+publication; never substitute Product, an orchestration board, or an unchosen
+local record. Small work may use a durable local Harness record only when
+explicitly selected and authorized.
+
 Send [`publish`](../../../kit/STAGE-CONTRACTS.md#setup-or-evolve--implement-publish)
-separately only for an exact draft revision, satisfied prerequisites, a verified
-Harness namespace and a live grant for that create or update. A missing, wrong,
-ambiguous or shared namespace blocks publication; never substitute Product, an
-orchestration board, or an unchosen local record. Small work may use a durable
-local Harness record only when explicitly selected and authorized. Use the existing
-[publish and readback gate](../harness-implement/WORK.md#publish-or-update) to
-deduplicate by stable work ID and logical work, then read back the canonical
-ticket. For example, a separately granted publication:
+separately after these checks pass. Deduplicate by stable work ID and logical
+work, then read back the canonical ticket. For example:
 
 ```json
 {

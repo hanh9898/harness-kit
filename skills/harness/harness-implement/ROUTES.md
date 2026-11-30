@@ -35,12 +35,12 @@ still apply.
 
 Use compatibility checks in [Prepare](WORK.md#prepare) before probing or invoking routes.
 
-| Compatible artifacts | Project override drafting routes, in order |
+| Spec and ticket evidence | Project override drafting routes |
 | --- | --- |
-| Spec and ticket | None |
-| Spec only | `harness-project-to-tickets` after H5 |
-| Ticket only | `harness-project-to-spec` |
-| Neither | `harness-project-to-spec`, then `harness-project-to-tickets` after H5 |
+| Compatible spec; every required slice covered | None |
+| Compatible spec; confirmed gaps | `harness-project-to-tickets` after H5, for those gaps only |
+| Spec confirmed missing; with or without a ticket candidate | `harness-project-to-spec`; reassess coverage when the new spec and approval match |
+| Required record unreadable or conflicting | None for affected slices; return a blocker |
 
 If the project has not adopted the overrides, keep its existing drafting
 routes. Use the corresponding original only if approved, compatible, and
@@ -49,9 +49,9 @@ artifact and approval checks. This does not establish new workflow readiness
 and is not a fallback for a missing or blocked override in an opted-in project.
 
 Pass [H5](WORK.md#spec-approval-h5) before resolving or invoking the ticket
-drafting route. With a reusable ticket, keep it and check it against the new
-spec and approval instead of drafting a replacement. Resolve only needed routes
-at their step. Preparation routes cannot publish or apply effects. Accept a
+drafting route. Pass only confirmed gaps to that route; do not replace tickets
+that already cover the required work. Resolve only needed routes at their step.
+Preparation routes cannot publish or apply effects. Accept a
 user-invoked route's artifact only after checking authority and compatibility.
 
 ### Devin prepare fixture
@@ -68,8 +68,8 @@ Use the missing-artifact table above, with
 and [`harness-m2-to-tickets`](../../../examples/devin-prepare/harness-m2-to-tickets/SKILL.md)
 as the fixture's draft routes only. The route records identify the missing
 `artifact` and name its prerequisites in `requires`. On subsequent requests,
-pass only the still-needed route refs. With a compatible ticket, do not draft
-another.
+pass only the still-needed route refs. Read back fixture tickets by locator and
+revision before deciding whether any slices still need drafts.
 Before resolving tickets, reopen the exact spec revision and apply
 [H5](WORK.md#spec-approval-h5) to establish `prepare.spec-approved`. Return
 `AwaitSpecApproval` when the spec is missing, stale or unapproved.

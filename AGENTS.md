@@ -8,9 +8,9 @@ Keep a discoverable checkpoint for multi-run work in git, the ticket tracker, or
 
 Before ending a run with unfinished work, record what will resume it. Follow the orchestrator's completion-event instructions for running delegates; preserve one active claim per ticket and serialize integration writes. Report completion only when the acceptance criteria and required checks are satisfied.
 
-## Subagent model
+## Devin sessions
 
-Use Codex `gpt-6.1-sol` explicitly for every newly started subagent, including implementers, mergers and reviewers. Do not inherit another model or silently fall back if Sol is unavailable; report the blocker. This applies to orchestration agents, not the product host/model intentionally exercised by a qualification test. Existing runs may finish with their original model unless the user asks to stop or replace them.
+Use Devin's default model for new Harness Kit work sessions, including implementation, review, and evaluation. Leave model selection unset and do not block on access to a named model. Run evaluations in isolated Devin sessions, not on the owner's machine. Native qualification still exercises the intended product host and configuration.
 
 ## Ask the user only when needed
 

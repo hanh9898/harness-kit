@@ -24,3 +24,6 @@ For `library`, reads never create or modify the store. The detailed no-write,
 pinning and recovery rules are in [configured store reads](LIBRARY.md#configured-store-reads).
 Do not change existing CLI error messages without updating their regression
 tests.
+
+For symptom-oriented diagnosis and recovery steps, see
+[Troubleshooting by symptom](../docs/troubleshooting.md).

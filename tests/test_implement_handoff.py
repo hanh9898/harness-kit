@@ -42,15 +42,25 @@ def test_implement_routes_v1_and_legacy_to_the_same_operation_gates():
     assert "Both inputs use the same operation checks" in intake
 
 
-def test_prepare_routes_cover_only_missing_artifacts():
+def test_prepare_routes_follow_required_ticket_coverage():
     prepare = section(IMPLEMENT / "ROUTES.md", "Prepare only missing artifacts")
-    rows = dict(re.findall(r"^\| ((?:Spec|Ticket|Neither)[^|]*?) \| (.*?) \|$", prepare, re.M))
+    rows = dict(re.findall(r"^\| ((?:Compatible|Spec confirmed|Required)[^|]*?) \| (.*?) \|$", prepare, re.M))
     assert rows == {
-        "Spec and ticket": "None",
-        "Spec only": "`harness-project-to-tickets` after H5",
-        "Ticket only": "`harness-project-to-spec`",
-        "Neither": "`harness-project-to-spec`, then `harness-project-to-tickets` after H5",
+        "Compatible spec; every required slice covered": "None",
+        "Compatible spec; confirmed gaps": "`harness-project-to-tickets` after H5, for those gaps only",
+        "Spec confirmed missing; with or without a ticket candidate": (
+            "`harness-project-to-spec`; reassess coverage when the new spec and approval match"
+        ),
+        "Required record unreadable or conflicting": "None for affected slices; return a blocker",
     }
+
+
+def test_prepare_handoff_does_not_infer_coverage_from_ticket_presence():
+    contract = section(KIT / "STAGE-CONTRACTS.md", "Setup or Evolve → Implement: `prepare`")
+    assert "Its presence does not establish coverage." in contract
+    assert "scoped decision record opened through `decision_ref`" in contract
+    assert "required links cannot be supplied or read, report unknown" in contract
+    assert "](../skills/harness/harness-implement/ROUTES.md#prepare-only-missing-artifacts)" in contract
 
 
 def test_route_readiness_is_not_granted_by_registration_or_preparation():
@@ -163,13 +173,12 @@ def test_fixture_project_override_readbacks(override_project, blocker):
 
 
 @pytest.mark.parametrize(("case", "approval", "roles"), [
-    ("Spec and ticket", "r2", []),
-    ("Spec only", "r2", ["to-tickets"]),
-    ("Ticket only", None, ["to-spec"]),
-    ("Neither", "r2", ["to-spec", "to-tickets"]),
-    ("Neither", None, ["to-spec"]),
-    ("Neither", "r1", ["to-spec"]),
-    ("Spec only", "r1", []),
+    ("Compatible spec; every required slice covered", "r2", []),
+    ("Compatible spec; confirmed gaps", "r2", ["to-tickets"]),
+    ("Spec confirmed missing; with or without a ticket candidate", None, ["to-spec"]),
+    ("Required record unreadable or conflicting", "r2", []),
+    ("Compatible spec; confirmed gaps", None, []),
+    ("Compatible spec; confirmed gaps", "r1", []),
 ])
 def test_fixture_preparation_load_trace(override_project, case, approval, roles):
     routes, register, _, _ = override_project
