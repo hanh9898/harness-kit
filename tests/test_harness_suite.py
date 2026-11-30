@@ -169,6 +169,16 @@ def test_discovery_retains_branch_choices_without_extra_topic_routes():
     assert "use their branch's route, not a separate skill ID" in text
 
 
+def test_environment_direct_request_stays_inside_authorized_route():
+    text = (DISCOVERY / "environment-discovery/SKILL.md").read_text(encoding="utf-8")
+    normalized = re.sub(r"\s+", " ", text)
+    assert "A concrete question goes direct" not in normalized
+    assert "skips proposals, not caller, source, scope, or host-policy checks" in normalized
+    assert "When `harness-setup` calls this topic" in normalized
+    assert "host policy permits a direct user request" in normalized
+    assert "Neither route starts Setup's pass or writes to its decision map" in normalized
+
+
 def test_bot_discovery_returns_intent_without_enabling_a_wake():
     role = (DISCOVERY / "agent-role-discovery/SKILL.md").read_text()
     automation = (DISCOVERY / "automation-discovery/SKILL.md").read_text()
