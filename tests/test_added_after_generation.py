@@ -158,6 +158,8 @@ def test_cli_contract_covers_mutation_input_revision_and_expiry_flags():
     assert "`--ttl-seconds`" in detail
     assert "revision conflicts" in detail
     assert "selection conflicts" in detail
+    assert "grant issuance" in detail
+    assert "`revoke-write` cancels by grant ID" in detail
 
 
 @pytest.mark.parametrize("query", [
