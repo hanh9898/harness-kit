@@ -126,6 +126,12 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     ("--write-grant", "kit-and-library-cli-contract"),
     ("write grant", "kit-and-library-cli-contract"),
     ("write guard", "kit-and-library-cli-contract"),
+    ("--input", "kit-and-library-cli-contract"),
+    ("--source", "kit-and-library-cli-contract"),
+    ("--expect-revision", "kit-and-library-cli-contract"),
+    ("--ttl-seconds", "kit-and-library-cli-contract"),
+    ("revision conflicts", "kit-and-library-cli-contract"),
+    ("selection conflicts", "kit-and-library-cli-contract"),
     ("library fixture", "workflow-quickstart-fixtures"),
     ("Evolve fixture", "workflow-quickstart-fixtures"),
     ("quickstart fixture", "workflow-quickstart-fixtures"),
@@ -142,6 +148,16 @@ def test_cli_contract_covers_library_write_grant_commands():
     assert "`grant-write`" in detail
     assert "`revoke-write`" in detail
     assert "`--write-grant`" in detail
+
+
+def test_cli_contract_covers_mutation_input_revision_and_expiry_flags():
+    detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
+    assert "`--input`" in detail
+    assert "`--expect-revision`" in detail
+    assert "`--source`" in detail
+    assert "`--ttl-seconds`" in detail
+    assert "revision conflicts" in detail
+    assert "selection conflicts" in detail
 
 
 @pytest.mark.parametrize("query", [
