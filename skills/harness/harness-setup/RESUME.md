@@ -8,6 +8,11 @@ Retain completed effects, adequate conventions, accepted scope and valid grants.
 Use the [continuation handoff](../../../kit/PERSISTENCE.md#continuation-handoff)
 to pass work across sessions or reopen its authoritative source.
 
+When the continuation resumes discovery, reopen the branch checkpoint identified
+by `checkpoint_ref` before using that outcome. Apply the
+[route-evidence checkpoint rule](RECORD-FORMAT.md#branch-checkpoint-route-evidence).
+A transition record with a valid shape is not route proof.
+
 For a recorded Library binding, recover its original store, scope, owner and
 continuity before using [strict selection or history reads](../harness-library/READ.md).
 Use `--require-existing-store` before either subcommand. A ready store can
