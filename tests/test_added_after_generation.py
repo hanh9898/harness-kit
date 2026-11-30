@@ -136,6 +136,11 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     ("selection writes", "kit-and-library-cli-contract"),
     ("selection write", "kit-and-library-cli-contract"),
     ("unguarded stores", "kit-and-library-cli-contract"),
+    ("--require-existing-store", "kit-and-library-cli-contract"),
+    ("strict reads", "kit-and-library-cli-contract"),
+    ("catalog-only results", "kit-and-library-cli-contract"),
+    ("compatibility path", "kit-and-library-cli-contract"),
+    ("missing configured store", "kit-and-library-cli-contract"),
     ("library fixture", "workflow-quickstart-fixtures"),
     ("Evolve fixture", "workflow-quickstart-fixtures"),
     ("quickstart fixture", "workflow-quickstart-fixtures"),
@@ -174,6 +179,15 @@ def test_cli_contract_covers_selection_write_revision_and_grant_scope():
     assert "matching pack binding" in detail
     assert "method selections require a write grant" in detail
     assert "even on unguarded stores" in detail
+
+
+def test_cli_contract_requires_strict_configured_store_reads():
+    detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
+    assert "`--require-existing-store`" in detail
+    assert "strict reads" in detail
+    assert "catalog-only results" in detail
+    assert "compatibility path" in detail
+    assert "missing configured store" in detail
 
 
 @pytest.mark.parametrize("query", [
