@@ -149,6 +149,27 @@ def test_instruction_precedence_requires_verified_authority():
 
 
 @pytest.mark.parametrize("query", [
+    "workflow schedule evidence",
+    "wakes a Bot",
+    "failure owner",
+    "stop path",
+])
+def test_durable_schedule_piece_is_discoverable_for_workflow_evidence(tmp_path, query):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "durable-schedule" in library_search(store, query)
+
+
+def test_durable_schedule_requires_evidence_before_schedule_recommendation():
+    detail = rows("legos.csv")["durable-schedule"]["detail"]
+    assert "cite the source showing whether it wakes a Bot" in detail
+    assert "failure owner and stop path" in detail
+    assert "hold conclusions that depend on unknowns" in detail
+    assert "During discovery, do not select a Bot or enable the schedule" in detail
+    assert "Do not enable the schedule just to verify a proposal" in detail
+
+
+@pytest.mark.parametrize("query", [
     "troubleshooting",
     "wrong source",
     "wrong project",
