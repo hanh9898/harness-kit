@@ -59,7 +59,8 @@ def test_rejects_unknown_operation(tmp_path, operation):
 
 @pytest.mark.parametrize("operation, field", [
     ("prepare", "acceptance"), ("publish", "grant_ref"), ("execute", "assignment_ref"),
-    ("selection", "selection_revision"), ("result", "outcome"), ("bot-setup", "contract_ref"),
+    ("selection", "selection_revision"), ("selection", "evidence_refs"),
+    ("result", "outcome"), ("bot-setup", "contract_ref"),
 ])
 def test_requires_operation_specific_fields(tmp_path, operation, field):
     handoff = fixture(operation)
@@ -91,6 +92,23 @@ def test_prepare_accepts_original_request_or_immutable_ref_but_not_both(tmp_path
     assert result.returncode == 0, result.stderr
     del handoff["request"]
     assert_invalid(check(tmp_path, handoff), "prepare requires exactly one of request or request_ref")
+
+
+@pytest.mark.parametrize("source", ["supplied", "saved"])
+def test_selection_requires_nonempty_evidence_refs(tmp_path, source):
+    handoff = dict(fixture("selection"), evidence_refs=[])
+    if source == "saved":
+        handoff.update(source="saved", available=False, effective=False)
+        del handoff["distribution_revision"], handoff["digest"]
+    assert_invalid(check(tmp_path, handoff, "--expect-operation", "selection"),
+                   "selection.evidence_refs must be a non-empty reference array")
+
+
+@pytest.mark.parametrize("operation", ["result", "bot-setup"])
+def test_other_handoffs_allow_empty_evidence_refs(tmp_path, operation):
+    handoff = dict(fixture(operation), evidence_refs=[])
+    result = check(tmp_path, handoff, "--expect-operation", operation)
+    assert result.returncode == 0, result.stderr
 
 
 def test_selection_checks_revision_kind_and_internal_status(tmp_path):

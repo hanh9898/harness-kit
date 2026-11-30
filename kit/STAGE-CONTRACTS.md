@@ -105,8 +105,9 @@ a grant reference is not a grant.
 
 Required: `store_ref`, `scope_ref`, `source` (`supplied` or `saved`),
 canonical `id`, integer `selection_revision`, booleans `enabled`, `available`,
-and `effective` (equal to `enabled` and `available`), and `evidence_refs` for
-provenance. Include a `distribution_revision` for supplied content, or a
+and `effective` (equal to `enabled` and `available`), and at least one
+`evidence_refs` entry for readback and provenance. Include a
+`distribution_revision` for supplied content, or a
 `content_revision` for saved content (which may be omitted if unavailable);
 never use both. Include the snapshot `digest` for available supplied content;
 the saved snapshot uses its content revision and does not require a digest.
