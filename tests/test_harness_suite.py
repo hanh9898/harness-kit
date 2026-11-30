@@ -171,7 +171,9 @@ def test_discovery_retains_branch_choices_without_extra_topic_routes():
 
 def test_bot_discovery_returns_intent_without_enabling_a_wake():
     role = (DISCOVERY / "agent-role-discovery/SKILL.md").read_text()
-    automation = (DISCOVERY / "automation-discovery/SKILL.md").read_text()
+    automation = re.sub(
+        r"\s+", " ", (DISCOVERY / "automation-discovery/SKILL.md").read_text()
+    )
     assert "each `bot_id`" in role and "role and contract intent" in role
     assert "Do not infer" in role and "wake mapping" in role
     assert "exactly one `target_bot_id`" in automation
@@ -179,6 +181,21 @@ def test_bot_discovery_returns_intent_without_enabling_a_wake():
     assert "stop path" in automation and "no default Bot" in automation
     assert "Chat, @mentions, and Inbox replies are never wake triggers" in automation
     assert "Do not configure, enable, claim, ACK or dispatch" in automation
+
+
+def test_automation_discovery_separates_proposal_from_live_trigger_state():
+    automation = re.sub(
+        r"\s+", " ", (DISCOVERY / "automation-discovery/SKILL.md").read_text()
+    )
+    assert "Verify support through a read-only source" in automation
+    assert "Record observed trigger state separately" in automation
+    assert "return a blocker without a draft" in automation
+    assert "occurrence ID that has not happened" in automation
+    assert "authorized future runner" in automation
+    assert "atomically commit the occurrence claim" in automation
+    assert "Discovery performs none of these actions" in automation
+    assert "Recommend the manual process" in automation
+    assert "inline proposal to configure the trigger disabled" in automation
 
 
 def test_repo_only_schedule_stays_in_workflow_discovery():
