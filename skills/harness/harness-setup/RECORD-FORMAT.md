@@ -12,7 +12,7 @@ configuration records, not as extra v1 fields.
 
 | Operation | Setup boundary |
 | --- | --- |
-| `prepare` | After `DesignReady`, send the original request or immutable request ref, scoped decision/revision and basis, acceptance, dependencies and only still-needed drafting routes. Carry compatible spec/ticket refs; leave unavailable artifacts out. Reuse drafts without publishing them. |
+| `prepare` | After `DesignReady`, send the original request or immutable request ref, scoped decision/revision and basis, acceptance, dependencies and only still-needed drafting routes. Carry a compatible spec ref and the canonical ticket ref to check; keep additional ticket links reachable from the scoped decision record. Reuse drafts without publishing them. |
 | `publish` | With a live grant for the exact draft revision and verified Harness destination, send that draft, the destination's exact instance/namespace/role, stable work ID and grant reference. A selected durable local record uses its own verified binding, not a placeholder tracker. Keep the same work ID on timeout and reconcile at the destination before continuing; no Product fallback. |
 | `execute` | The coordinator constructs it, not discovery. Require a canonical ticket, live `DispatchReady` evidence and current exclusive claim/epoch; use the verified route, expected target revision, exact effect and applicable selection. Publish does not authorize execution. |
 | `result` | Validate shape and reopen the assignment, effect, target state and recipient-readable evidence. For `Unknown`, keep the checkpoint and reconcile without retry, rollback or reassigning the dependent work. Check an `Applied` result against acceptance before `Verified`; closure requires separate permission. |

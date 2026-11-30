@@ -48,10 +48,11 @@ def test_v1_handoff_examples_pass_the_shipped_checker(tmp_path, runbook, operati
         assert "ticket_ref" not in prepare
 
 
-def test_preparation_reuses_compatible_artifacts():
+def test_preparation_skips_only_full_ticket_coverage():
     guidance = " ".join((SKILL / "DESIGN-WRITEBACK.md").read_text().split())
-    assert "If both are compatible, skip preparation" in guidance
-    assert "reuse the canonical ticket rather than publishing again" in guidance
+    assert "](../harness-implement/WORK.md#prepare)" in guidance
+    assert "Skip preparation only when a compatible spec and read-back tickets cover every required slice." in guidance
+    assert "Reuse covered tickets rather than publishing them again." in guidance
 
 
 def test_bot_rebind_preserves_the_role_source():

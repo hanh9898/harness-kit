@@ -22,6 +22,9 @@ for a verification summary. It does not invoke Devin or write to a tracker.
    The replay selects [the spec route](harness-m2-to-spec/SKILL.md) if the
    spec is missing. It waits at H5 before selecting [the ticket route](harness-m2-to-tickets/SKILL.md).
    Approval for an older spec revision does not unlock the ticket route.
+   A ticket covering only the ordered results does not cover the empty result.
+   The replay drafts only the confirmed gap, skips fully covered work, and
+   holds work that depends on an unreadable or conflicting ticket.
    The fixture also checks that a resumed run can reopen its source records.
 
 The example skills are not default entries. To try the route in Devin, use
