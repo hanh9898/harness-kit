@@ -60,6 +60,14 @@ def test_continuation_uses_one_shared_handoff_contract(entry):
     assert text.count("](../../../kit/PERSISTENCE.md#continuation-handoff)") == 1
 
 
+def test_library_intake_separates_write_authority_and_revision():
+    skill = SKILL_ROOT / "harness-library" / "SKILL.md"
+    text = re.sub(r"\s+", " ", skill.read_text(encoding="utf-8"))
+    assert "relevant authority or expected revision" not in text
+    assert "Treat authority and revision statements as claims to verify." in text
+    assert "For a write, verify both the exact grant and the expected live revision." in text
+
+
 def test_handoff_distinguishes_effect_verification_and_blockers():
     persistence = (KIT / "PERSISTENCE.md").read_text(encoding="utf-8")
     _, _, handoff = persistence.partition("## Continuation handoff\n")
