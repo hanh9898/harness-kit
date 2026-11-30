@@ -112,6 +112,8 @@ def validate_confirmations(record, errors):
             errors.append(f"{path}.covered_paths has unknown branch path(s): {', '.join(unknown)}")
         if len(set(covered)) != len(covered):
             errors.append(f"{path}.covered_paths has duplicate branch paths")
+        if not reference(ref):
+            continue
         if ref in by_ref:
             errors.append(f"{path}.ref duplicates another confirmation")
         by_ref[ref] = set(covered)
@@ -239,6 +241,9 @@ def validate_branch_outcomes(record, confirmations, errors):
             continue
         branch = outcome["path"]
         status = outcome["status"]
+        if not isinstance(branch, str):
+            errors.append(f"{path}.path must be a Harness discovery branch name")
+            continue
         if branch not in KNOWN_PATHS:
             errors.append(f"{path}.path is not a Harness discovery branch: {branch}")
             continue
@@ -251,8 +256,7 @@ def validate_branch_outcomes(record, confirmations, errors):
             if not reference(outcome[field]):
                 errors.append(f"{path}.{field} must be a reference")
         confirmation_ref = outcome["confirmation_ref"]
-        covered = confirmations.get(confirmation_ref, set())
-        if branch not in covered:
+        if reference(confirmation_ref) and branch not in confirmations.get(confirmation_ref, set()):
             errors.append(
                 f"{path}: confirmation {confirmation_ref} does not cover exact branch {branch}"
             )

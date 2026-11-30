@@ -386,6 +386,29 @@ def test_design_ready_accepts_branch_specific_confirmations(tmp_path):
     assert path.read_text(encoding="utf-8") == original
 
 
+@pytest.mark.parametrize(("field", "value", "diagnostic"), [
+    ("path", ["Capabilities"], "branch_outcomes[2].path must be a Harness discovery branch name"),
+    ("path", {"name": "Capabilities"}, "branch_outcomes[2].path must be a Harness discovery branch name"),
+    ("path", "Capabilities / Unknown", "branch_outcomes[2].path is not a Harness discovery branch"),
+    ("confirmation_ref", ["confirm:batch@1"], "branch_outcomes[2].confirmation_ref must be a reference"),
+    ("confirmation_ref", {"ref": "confirm:batch@1"}, "branch_outcomes[2].confirmation_ref must be a reference"),
+    ("confirmation_ref", "confirm:other@1", "confirmation confirm:other@1 does not cover exact branch"),
+    ("ref", ["confirm:batch@1"], "confirmations[0].ref must be a reference"),
+    ("ref", {"id": "confirm:batch@1"}, "confirmations[0].ref must be a reference"),
+])
+def test_wrong_field_types_are_named_without_a_traceback(tmp_path, field, value, diagnostic):
+    record = base_record()
+    row = record["confirmations"][0] if field == "ref" else record["branch_outcomes"][2]
+    row[field] = value
+    path, original = write_record(tmp_path, record)
+    result = run(TRANSITION, path)
+    assert result.returncode == 1
+    assert diagnostic in result.stderr
+    assert "Traceback" not in result.stderr
+    assert all(line.startswith("invalid transition: ") for line in result.stderr.splitlines())
+    assert path.read_text(encoding="utf-8") == original
+
+
 @pytest.mark.parametrize(("case", "exit_code", "diagnostic"), [
     ("empty", 0, ""),
     ("matches", 0, ""),
