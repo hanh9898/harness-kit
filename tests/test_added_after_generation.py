@@ -132,6 +132,10 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     ("--ttl-seconds", "kit-and-library-cli-contract"),
     ("revision conflicts", "kit-and-library-cli-contract"),
     ("selection conflicts", "kit-and-library-cli-contract"),
+    ("--expect-selection-revision", "kit-and-library-cli-contract"),
+    ("selection writes", "kit-and-library-cli-contract"),
+    ("selection write", "kit-and-library-cli-contract"),
+    ("unguarded stores", "kit-and-library-cli-contract"),
     ("library fixture", "workflow-quickstart-fixtures"),
     ("Evolve fixture", "workflow-quickstart-fixtures"),
     ("quickstart fixture", "workflow-quickstart-fixtures"),
@@ -160,6 +164,16 @@ def test_cli_contract_covers_mutation_input_revision_and_expiry_flags():
     assert "selection conflicts" in detail
     assert "grant issuance" in detail
     assert "`revoke-write` cancels by grant ID" in detail
+
+
+def test_cli_contract_covers_selection_write_revision_and_grant_scope():
+    detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
+    assert "selection writes" in detail
+    assert "`--expect-selection-revision`" in detail
+    assert "unguarded stores" in detail
+    assert "matching pack binding" in detail
+    assert "method selections require a write grant" in detail
+    assert "even on unguarded stores" in detail
 
 
 @pytest.mark.parametrize("query", [
