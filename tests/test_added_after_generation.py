@@ -256,6 +256,8 @@ def test_cli_contract_covers_exact_documented_invocations():
         "`--expect-selection-revision N`", "`--node NODE`",
     ]:
         assert text in detail
+    assert "`pack-discover` with `--node NODE`" in detail
+    assert "`pack-browse` or `pack-show ID` with `--pack-binding FILE`" in detail
 
 
 @pytest.mark.parametrize("query", [
