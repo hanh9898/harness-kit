@@ -206,6 +206,47 @@ def test_cli_contract_covers_entrypoint_store_and_catalog_flags():
 
 
 @pytest.mark.parametrize("query", [
+    "show ID",
+    "history ID",
+    "compare ID",
+    "selection ID",
+    "selection-history ID",
+    "update ID",
+    "grant-write OP ID",
+    "revoke-write GRANT_ID",
+    "disable ID",
+    "restore ID",
+    "--source supplied",
+    "--source saved",
+    "--write-grant ID",
+    "--pack-binding FILE",
+    "--kit-dir DIR",
+    "--candidate FILE",
+    "--input RESOURCE.json",
+    "--input PLAN.json",
+    "--input DECISION.json",
+])
+def test_cli_contract_is_discoverable_for_exact_documented_invocations(tmp_path, query):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "kit-and-library-cli-contract" in library_search(store, query)
+
+
+def test_cli_contract_covers_exact_documented_invocations():
+    detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
+    for text in [
+        "`show ID`", "`history ID`", "`compare ID`",
+        "`selection ID`", "`selection-history ID`",
+        "`update ID`", "`grant-write OP ID`", "`revoke-write GRANT_ID`",
+        "`disable ID`", "`restore ID`",
+        "`--source supplied`", "`--source saved`", "`--write-grant ID`",
+        "`--pack-binding FILE`", "`--kit-dir DIR`", "`--candidate FILE`",
+        "`--input RESOURCE.json`", "`--input PLAN.json`", "`--input DECISION.json`",
+    ]:
+        assert text in detail
+
+
+@pytest.mark.parametrize("query", [
     "instruction precedence",
     "guidance precedence",
 ])
