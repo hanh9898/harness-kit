@@ -10,6 +10,9 @@ scope goes straight to intake, even if an effect grant is missing. With no
 request, start with silent, read-only research under the
 [proposal entry guard](../../../kit/PROPOSAL-ENTRY.md).
 
+Use [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
+for drafts and replies to people. Keep stage handoff values unchanged.
+
 Setup, Evolve and coordinators call `harness-implement` by exact ID through the host. Accept one requested operation and only its relevant context. Do not install providers, change a decision or start another operation on your own. The first v1 pilot host is Devin, within an approved project scope.
 
 Read [handoff intake](WORK.md#handoff-intake) for versioned and legacy inputs, then the work contract for the requested operation. Open the [route contract](ROUTES.md) only for a step that needs a skill. Keep these gates independent:

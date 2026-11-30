@@ -9,6 +9,11 @@ Start with the [proposal entry guard](../../../kit/PROPOSAL-ENTRY.md):
 an explicit request goes straight to Setup; otherwise offer only read-only
 research-backed choices before starting either phase.
 
+Use [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
+for questions, choices and results. Keep profile codes and internal mode names
+in machine records. If the scope is unclear, ask only for the scope and wait
+for the answer before asking anything else.
+
 Deliver a minimum working Harness and a usable continuation, not a fixed set
 of files. Setup owns the decision map and assignment verification; decision
 contexts discover choices and implementation contexts deliver eligible tickets.
@@ -42,9 +47,12 @@ directory or from whether Claude Code, Devin or Codex is the agent host. Show
 the scope in plain language before recording it, and include it in the design
 summary so the user can correct it before approval. Use these three choices:
 
-1. Only this repository (`repo-only`).
-2. Only a Bot (`bot-only`).
-3. Both the repository and a Bot (`repo-and-bot`).
+1. Only this repository.
+2. Only a Bot.
+3. Both the repository and a Bot.
+
+Localize these labels. Keep the [profile mapping](RECORD-FORMAT.md#setup-scope-selection-records)
+in the record, not in the options or confirmation shown to the user.
 
 A clearly repo-only request names that scope briefly and continues without Bot
 questions or opt-ins. A bare `/harness-setup` or otherwise unclear intent stays
@@ -66,6 +74,8 @@ identity state and effects. It writes nothing. A nonzero result means the scope
 is not usable: keep it undecided or correct the record before continuing.
 
 Choose Inspect, Advice or Apply from the request before probing prerequisites.
+To a person, describe these as reviewing the current setup, getting advice,
+or making changes.
 Default to Inspect if the requested mode is unclear. Apply must be explicit.
 Inspect and Advice never install or activate anything, even with a prior install grant.
 Apply does not itself authorize writes. Approval of the design is approval to

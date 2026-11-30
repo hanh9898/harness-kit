@@ -22,6 +22,11 @@ Check existing artifacts, including manually authored ones, before resolving a d
 - Report covered slices with their ticket references, confirmed gaps, and slices whose coverage is unknown. If a required record is unreadable or conflicts, stop work that depends on it and report why. Use the authoritative scope and dependency evidence to bound which slices it affects. If you cannot establish the bounds, treat all potentially affected slices as unknown. Do not treat unknown slices as missing; continue only independently verified work.
 - Return compatible artifact references or in-session drafts, plus unresolved points. Persist drafts only where a separate grant allows it. Do not pass posting credentials or effect authority to draft methods. Resolve material split changes at [publication](#publish-or-update).
 
+Pass [words people see](../../../kit/instruction-response/WRITING.md#words-people-see)
+to the drafting route. Read back new spec and ticket titles and summaries:
+name the work, its outcome and any blocker in the reader's words. Keep exact
+decision, dependency and approval references for the workflow.
+
 ### Spec approval (H5)
 
 Apply H5 to direct or legacy preparation and v1 `prepare` handoffs. It covers both the legacy `to-tickets` route and `harness-project-to-tickets`. A compatible spec, `DesignReady`, or valid handoff shape does not prove approval.

@@ -31,11 +31,14 @@ do not widen scope or use an unqualified substitute to find evidence.
 
 ## First response
 
+Use [words people see](instruction-response/WRITING.md#words-people-see) for the
+proposal titles, evidence and choices.
+
 Use about 60 words and at most 8 short lines. Offer 1–2 high-impact actions:
 a title, the benefit and verified evidence in parentheses. Include counts
 only when verified. Offer one when only one qualifies; do not pad with
-code-hygiene work. If none qualify, return NoProposal: say there is not
-enough evidence and invite a request without offering guesses. Include an
+code-hygiene work. If none qualify, keep `NoProposal` internal: tell the user
+there is not enough evidence and invite a request without offering guesses. Include an
 exact connection link only when evidence shows the team uses a missing
 integration and connecting it would unlock a concrete benefit. Do not
 connect it yourself.

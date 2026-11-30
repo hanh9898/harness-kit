@@ -9,6 +9,10 @@ Use the [proposal entry guard](../../../kit/PROPOSAL-ENTRY.md) before
 choosing an operation. A scoped request or focused caller question goes
 straight to the relevant Library path.
 
+In replies to people use [words people see](../../../kit/instruction-response/WRITING.md#words-people-see):
+name the resource and what the finding means. Keep exact IDs and states in
+machine handoffs.
+
 Accept the requested operation, focused question or exact identity, consumer,
 store/scope and relevant authority or expected revision. Setup and Evolve call
 this skill internally when needed; Implement calls it before applying a

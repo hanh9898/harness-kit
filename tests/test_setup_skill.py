@@ -70,15 +70,19 @@ def test_scope_selection_is_visible_and_not_inferred_from_context_or_host():
     body = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     assert "never from the current Git" in body
     assert "Claude Code, Devin or Codex" in body
-    assert "Only this repository (`repo-only`)" in body
-    assert "Only a Bot (`bot-only`)" in body
-    assert "Both the repository and a Bot (`repo-and-bot`)" in body
+    choices = body.split("Use these three choices:\n\n", 1)[1].split("\n\n", 1)[0]
+    assert choices.splitlines() == [
+        "1. Only this repository.",
+        "2. Only a Bot.",
+        "3. Both the repository and a Bot.",
+    ]
     assert "stay\nundecided" in body or "stays\nundecided" in body
     assert "check-setup-scope" in body
     foundation = (SKILL / "FOUNDATION.md").read_text(encoding="utf-8")
     assert "Bot intent may be recorded before a durable Bot identity exists" in foundation
     records = (SKILL / "RECORD-FORMAT.md").read_text(encoding="utf-8")
     assert "## Setup scope selection records" in records
+    assert "`user_view.options[].id`" in records
     assert "`effects` | Must be empty" in records
 
 

@@ -13,6 +13,23 @@ def test_instruction_design_is_retrievable_with_its_source_scope():
     assert "issues/15" in result.stdout
 
 
+def test_people_facing_entries_and_authoring_routes_share_the_output_rule():
+    link = "instruction-response/WRITING.md#words-people-see"
+    sources = [
+        "kit/PROPOSAL-ENTRY.md",
+        "kit/BOT-TEMPLATE.md",
+        "skills/harness/harness-evolve/CHANGE-FLOW.md",
+        "skills/harness/harness-implement/WORK.md",
+        "skills/harness/harness-implement/EXECUTION.md",
+    ]
+    sources += [f"skills/harness/harness-{name}/SKILL.md"
+                for name in ("setup", "evolve", "implement", "library")]
+    for source in sources:
+        assert any(target.endswith(link) for target in re.findall(
+            r"\]\(([^)]+)\)", (ROOT / source).read_text(encoding="utf-8")
+        )), source
+
+
 def test_instruction_references_survive_plugin_relocation(tmp_path):
     plugin = tmp_path / "relocated plugin"
     for folder in ("skills", "kit"):
@@ -23,3 +40,14 @@ def test_instruction_references_survive_plugin_relocation(tmp_path):
         for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", source.read_text()):
             if "://" not in target:
                 assert (source.parent / target).is_file(), (source.name, target)
+
+
+def test_bot_and_skill_authoring_use_the_same_standalone_preparation():
+    for source in (
+        "kit/BOT-TEMPLATE.md",
+        "skills/harness/harness-evolve/CHANGE-FLOW.md",
+        "skills/harness/harness-implement/EXECUTION.md",
+    ):
+        assert "instruction-response/WRITING.md#prepare-standalone-instructions" in (
+            ROOT / source
+        ).read_text(encoding="utf-8"), source

@@ -53,6 +53,11 @@ live grants out of the template.
 5. **Learning and rhythm.** Record durable, attributable owner feedback in
    scoped rules. Reconcile open work on an authorized wake, never repeat a
    settled action and do not promise automatic resumption without a wake path.
+6. **Words people see.** Draft only the requested role behavior. Do not infer
+   a schedule, deadline or effect from the role name. [Prepare the standalone prompt](instruction-response/WRITING.md#prepare-standalone-instructions)
+   to embed the exact rules before handing over or verifying the Bot. The
+   [words people see](instruction-response/WRITING.md#words-people-see) rule
+   applies to Bot-generated artifacts too.
 
 ## Map capabilities to the host
 

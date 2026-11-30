@@ -4,6 +4,11 @@ This page covers the consumer-facing `kit` and `library` commands, plus the
 repository checks documented for checkout users. Full Library JSON schemas and
 operation rules remain in [Library operations](LIBRARY.md).
 
+These commands keep exact references for lookup, verification and automation.
+When reporting a result to a person, follow
+[words people see](instruction-response/WRITING.md#words-people-see) instead
+of copying the raw output.
+
 | CLI and command group | Important flags and inputs | Exit, stdout and stderr | Writes | Error next step |
 | --- | --- | --- | --- | --- |
 | `python3 -IB kit/scripts/kit [--dir DIR] list [GROUP [TOPIC]]` or `show QUERY`. `--dir` precedes the subcommand. | `list` names groups or lists entries; `show` accepts a piece ID/name, rule ID, pattern ID (`P<number>`), or delegation token (`axis<number>`, `step<number>`, `combine`). Names/titles are supported for pieces only. | Success: `0`, plain-text result on stdout, empty stderr. Invalid usage, missing `legos.csv`/`groups.csv`, `list rules` without `rules.csv`, or unknown group/piece/rule/topic: `2`. `list P`/`list delegation` also return `2` when their optional Markdown file is absent. `show` for a missing pattern/delegation entry, including an absent optional Markdown file, returns `3`. Failed lookup has empty stdout; diagnostics go to stderr. | No; reads the catalog only. | Follow the existing `Next step:` hint when present, for example `kit list`, `kit list <group>`, `kit list P`, or `kit list delegation`. |

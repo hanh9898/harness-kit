@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Add Harness reader rules to a standalone Markdown draft; do not write files."""
+
+import argparse
+from pathlib import Path
+import re
+import sys
+import unicodedata
+
+
+CONTRACT = Path(__file__).resolve().parents[1] / "instruction-response" / "READER-OUTPUT.md"
+
+
+def normalized(text):
+    return unicodedata.normalize("NFC", text.casefold())
+
+
+def check_example_values(draft, manifest):
+    values = [(line_no, line.strip()) for line_no, line in enumerate(manifest.split("\n"), 1) if line.strip()]
+    if not values:
+        raise ValueError("List at least one example-only value.")
+    draft = normalized(draft)
+    for line_no, value in values:
+        if not value.isprintable():
+            raise ValueError(f"Use printable text for example-only value on line {line_no}.")
+        value = normalized(value)
+        pattern = re.escape(value)
+        if re.match(r"\w", value[0]):
+            pattern = r"(?<!\w)" + pattern
+        if re.match(r"\w", value[-1]):
+            pattern += r"(?!\w)"
+        if re.search(pattern, draft):
+            raise ValueError(f"Remove the example-only value listed on line {line_no} from the draft.")
+
+
+def prepare(kind, draft, contract):
+    lines = draft.splitlines(keepends=True)
+    first = lines[0].rstrip("\r\n") if lines else ""
+    header = ""
+    if first == "---":
+        end = next((i for i, line in enumerate(lines[1:], 1) if line.rstrip("\r\n") == "---"), None)
+        if end is None or end == 1:
+            raise ValueError(f"The {kind} draft needs a closed frontmatter block.")
+        header = "".join(lines[:end + 1])
+        draft = "".join(lines[end + 1:])
+    elif kind == "skill":
+        raise ValueError("Put skill frontmatter at the start of the draft.")
+
+    if not draft.strip():
+        raise ValueError(f"Add instructions below the {kind} draft header.")
+
+    newline = "\r\n" if lines[0].endswith("\r\n") else "\n"
+    block = (contract + "\n").replace("\n", newline)
+    heading = contract.splitlines()[0]
+    if draft.endswith(block):
+        role = draft[:-len(block)]
+        if not role.strip() or not role.endswith(newline * 2) or heading in role.splitlines():
+            raise ValueError("Keep one unedited reader contract and a separate role body.")
+        return header + draft
+    if heading in draft.splitlines():
+        raise ValueError("Remove the edited or misplaced reader contract and prepare the draft again.")
+
+    if not draft.endswith(newline):
+        draft += newline
+    if not draft.endswith(newline * 2):
+        draft += newline
+    return header + draft + block
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("kind", choices=("bot", "skill"))
+    parser.add_argument("draft", type=Path)
+    parser.add_argument("--example-values", type=Path, help="UTF-8 list of example-only names or phrases, one per line")
+    args = parser.parse_args()
+    try:
+        contract = CONTRACT.read_text(encoding="utf-8").rstrip()
+        draft = args.draft.read_bytes().decode("utf-8")
+        if args.example_values is not None:
+            check_example_values(draft, args.example_values.read_text(encoding="utf-8"))
+        result = prepare(args.kind, draft, contract)
+    except (OSError, UnicodeError, ValueError) as exc:
+        print(f"Cannot prepare reader instructions: {exc}", file=sys.stderr)
+        return 1
+    sys.stdout.buffer.write(result.encode("utf-8"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

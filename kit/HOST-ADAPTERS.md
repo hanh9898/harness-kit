@@ -38,6 +38,12 @@ Use [Bot lifecycle gates](../skills/harness/harness-setup/ACTIVATION.md#configur
 for configuration, rebind and activation. Fixture checks do not qualify
 native invocation, caller ACL, durability or unattended operation.
 
+For an approval or delivery reply, an authorized Pi RPC caller can bind
+[one normal request to a verified record](instruction-response/READER-STATUS.md#answer-an-ordinary-pi-request).
+The hook does not bind a receipt store, install a default extension, or
+enable a live trigger. Harness Kit does not have an equivalent reply hook
+for native Devin Bots.
+
 ## Select one entry route
 
 Use a full checkout pinned to an approved revision. Require authority for
