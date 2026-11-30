@@ -156,6 +156,27 @@ and assignment references must agree across the chain.
 A failed check blocks the state claim. It does not change records, target
 files, tickets or grants.
 
+### Branch checkpoint route evidence
+
+A branch outcome row keeps only `checkpoint_ref` for checkpoint state. Do not
+copy `route_mode` or `route_evidence` into that row. Copy both returned values
+unchanged into the checkpoint that `checkpoint_ref` identifies, with the node
+path, scope and evidence refs needed to reopen the result. Keep the checkpoint
+in-session while no durable write destination is permitted. For a cross-session
+handoff, use the authorized receiver-readable record required by the
+continuation handoff.
+
+When resuming or preparing a readiness claim, reopen the checkpoint with the
+receiver's access, then reopen the cited route evidence at its original source.
+Check the exact route mode and the fields required for that mode: topic ID or
+file path, source, revision or digest, caller, invocation policy where
+applicable, scope, and read or invocation result. Treat a mismatch or
+unreadable source as unknown, not as an empty or reusable result. Hold
+dependent discovery. The transition checker validates row shape only. It does
+not reopen checkpoints. A valid row does not prove that a receiver reopened
+them.
+`pinned-instruction-read` remains a file read, not a native invocation.
+
 ### Scoped Library read evidence
 
 Record each `library_requests` entry before asking Library: `question`,

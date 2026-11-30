@@ -386,6 +386,25 @@ def test_design_ready_accepts_branch_specific_confirmations(tmp_path):
     assert path.read_text(encoding="utf-8") == original
 
 
+def test_route_evidence_stays_out_of_the_branch_outcome_row(tmp_path):
+    record = base_record()
+    row = next(
+        item for item in record["branch_outcomes"] if item["path"] == "Capabilities / Skills"
+    )
+    row["route_mode"] = "pinned-instruction-read"
+    row["route_evidence"] = {
+        "exact_file_path": "skills/discovery/skill-discovery/SKILL.md",
+        "pinned_revision": "833b1cac8af7ad245df65dcd2072839572010008",
+        "caller": "harness-setup",
+        "read_result": "read:skills-topic@1",
+    }
+    path, original = write_record(tmp_path, record)
+    result = run(TRANSITION, path)
+    assert result.returncode == 1
+    assert "unexpected fields: route_evidence, route_mode" in result.stderr
+    assert path.read_text(encoding="utf-8") == original
+
+
 @pytest.mark.parametrize(("field", "value", "diagnostic"), [
     ("path", ["Capabilities"], "branch_outcomes[2].path must be a Harness discovery branch name"),
     ("path", {"name": "Capabilities"}, "branch_outcomes[2].path must be a Harness discovery branch name"),

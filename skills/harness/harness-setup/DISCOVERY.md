@@ -46,12 +46,17 @@ use the topic for inline discovery, not take over Setup's map. Topics are not de
 and Setup must not register all eleven topics as public commands to make them
 reachable.
 
-Choose one route mode for each topic and record it in the node outcome:
+Choose one route mode for each topic:
 
 | Route mode | Use when | Required evidence |
 | --- | --- | --- |
 | `native-invocation` | The host can invoke the exact internal ID in this caller and project. | Exact ID, resolved Source, revision or digest, caller and invocation policy. |
 | `pinned-instruction-read` | The topic is not registered and the host policy lets Setup read one exact file from the same pinned plugin checkout. | Exact file path, pinned revision or digest, caller and read result. |
+
+Return `route_mode` and `route_evidence` in the inline node result. Setup
+preserves both in the
+[branch checkpoint](RECORD-FORMAT.md#branch-checkpoint-route-evidence), not in
+the branch outcome row.
 
 `pinned-instruction-read` loads the topic instructions inside Setup's working
 context. It is not a skill invocation, does not prove host registration, and

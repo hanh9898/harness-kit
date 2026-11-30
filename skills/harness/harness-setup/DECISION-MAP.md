@@ -23,6 +23,8 @@ A batch yes may settle only the branch paths explicitly listed in that record.
 It never settles unasked or unlisted branches. Before moving to the next
 branch, save a checkpoint with the branch path, outcome, confirmation or
 deferral ref, open question or blocker, and the evidence refs needed to reopen it.
+Preserve a topic's `route_mode` and `route_evidence` in that checkpoint under
+the [checkpoint rule](RECORD-FORMAT.md#branch-checkpoint-route-evidence).
 
 Before accepting a topic outcome, compare its
 [scoped Library evidence](RECORD-FORMAT.md#scoped-library-read-evidence)
