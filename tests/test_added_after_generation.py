@@ -141,6 +141,11 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     ("catalog-only results", "kit-and-library-cli-contract"),
     ("compatibility path", "kit-and-library-cli-contract"),
     ("missing configured store", "kit-and-library-cli-contract"),
+    ("--store", "kit-and-library-cli-contract"),
+    ("--dir", "kit-and-library-cli-contract"),
+    ("kit list", "kit-and-library-cli-contract"),
+    ("kit show", "kit-and-library-cli-contract"),
+    ("explicit store", "kit-and-library-cli-contract"),
     ("library fixture", "workflow-quickstart-fixtures"),
     ("Evolve fixture", "workflow-quickstart-fixtures"),
     ("quickstart fixture", "workflow-quickstart-fixtures"),
@@ -188,6 +193,15 @@ def test_cli_contract_requires_strict_configured_store_reads():
     assert "catalog-only results" in detail
     assert "compatibility path" in detail
     assert "missing configured store" in detail
+
+
+def test_cli_contract_covers_entrypoint_store_and_catalog_flags():
+    detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
+    assert "`--store`" in detail
+    assert "`--dir`" in detail
+    assert "`kit list`" in detail
+    assert "`kit show`" in detail
+    assert "explicit store" in detail
 
 
 @pytest.mark.parametrize("query", [
