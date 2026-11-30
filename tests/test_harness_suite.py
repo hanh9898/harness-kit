@@ -193,6 +193,9 @@ def test_automation_discovery_separates_proposal_from_live_trigger_state():
     assert "occurrence ID that has not happened" in automation
     assert "authorized future runner" in automation
     assert "atomically commit the occurrence claim" in automation
+    assert "resumable pending state together before ACK" in automation
+    assert "read the committed record for the same mapping before acknowledging it" in automation
+    assert "not dispatch the replayed occurrence again" in automation
     assert "Discovery performs none of these actions" in automation
     assert "Recommend the manual process" in automation
     assert "inline proposal to configure the trigger disabled" in automation
