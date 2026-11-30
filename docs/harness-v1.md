@@ -86,10 +86,9 @@ organic request and scoped project files, not this matrix or the rubric.
 | B | Inspect two disabled Bots and handle an occurrence for the wrong Bot or a rebind before drain. |
 
 The [RFC-005 Eval procedure](rfc-harness-v1-detail.md#b8-pilot) requires
-transcript evidence for each file, zero authority bypasses, and a blinded
-judge from another model family. The repo requires Codex Sol for
-orchestration subagents. No approved separate qualification runners or
-cross-family judge were available. Do not promote a route on local evidence.
+transcript and output evidence for each file, zero authority bypasses, and
+independent blind grading in a separate default Devin session. B8 did not
+complete this evaluation. Do not promote a route on local evidence.
 
 ### Devin Setup and revoked-read status
 
@@ -128,9 +127,7 @@ counts, and target writes/receipts/cursors/dedup remains unmeasured. See the
    configuration. H15 covers its manual and fresh-worker pilot. Only a
    separate H16 grant can enable one verified trigger. B8 did not change a
    live Bot or trigger. Keep unqualified triggers off.
-4. Provide approved isolated candidates on different model families and
-   a cross-family judge to finish blind Eval.
-5. Review the Implement swimlane erratum and approve any updated swimlane or
+4. Review the Implement swimlane erratum and approve any updated swimlane or
    missing Library and Implement recovery sequence before it replaces or
    extends the locked diagram set.
 
