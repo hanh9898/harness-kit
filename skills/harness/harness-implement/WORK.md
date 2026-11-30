@@ -14,6 +14,8 @@ For an unversioned legacy caller or manual record, gather existing references fo
 
 Resolve the original request, decision ID, revision and basis, affected and protected scope, acceptance criteria and prerequisites. Setup requires user confirmation; Evolve may cite actual delegation of that choice. `DesignReady` permits preparation only, with read and drafting authority in scope. Verify that acceptance seams and dependencies still fit the decision. Changes to behavior, scope, target, authority, criteria or accepted risk go back to the caller.
 
+Before resolving or invoking the spec drafting route, reopen the authoritative decision source for the exact decision reference. Verify current confirmation by the decision owner, or exact Evolve delegation, for `DesignReady` at the pinned decision revision, basis, affected and protected scope, acceptance checks, and dependencies. Confirm that the handoff or caller grant covers reads and inline drafting. Neither that grant nor a prepare handoff, decision reference, or readable decision record is readiness evidence by itself. Missing, unreadable, stale, or conflicting evidence blocks spec drafting for the affected scope.
+
 Check existing artifacts, including manually authored ones, before resolving a drafting route. Use only the evidence for the [routes still needed](ROUTES.md#prepare-only-missing-artifacts).
 
 - **Spec:** describe the problem, target behavior, protected scope, design choices and checks through agreed public seams. Confirm only missing details that do not reopen the decision. The spec does not replace an ADR or decision.
