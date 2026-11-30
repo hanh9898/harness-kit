@@ -11,7 +11,31 @@ for pass two under `coordination-discovery`. Return findings and intent inline, 
 
 **Core question:** What recurring work warrants an automation, and which Bot owns it?
 
-- Compare a manual baseline with a verified schedule or allowed integration event. Chat, @mentions, and Inbox replies are never wake triggers, nor are Bot messages or manual pilots.
-- Draft exactly one `target_bot_id` per automation. Record the automation identity, trigger, scope, actor, current binding and occurrence key. Require the explicitly selected Bot; there is no default Bot, role match, chat match or fan-out. If selection or binding is missing, ambiguous or mismatched, return a blocker.
-- Require the runner to verify the active trigger and exact binding, then claim the occurrence and secure durable, atomic dedupe before ACK. Replays must not dispatch again. State who owns failures and the stop path: disable and read back the exact trigger, fence or drain work, then reconcile in-flight effects.
-- Return a disabled draft and verification conditions only. Do not configure, enable, claim, ACK or dispatch.
+- Compare the manual baseline with a supported schedule or allowed integration
+  source. Verify support through a read-only source. Record observed trigger
+  state separately from proposed state. Do not create or enable a trigger to
+  verify the proposal. Chat, @mentions, and Inbox replies are never wake
+  triggers, nor are Bot messages or manual pilots.
+- Draft exactly one `target_bot_id` per automation only after verifying the
+  explicitly selected Bot, its binding and scope. There is no default Bot, role
+  match, chat match or fan-out. Separate proposed state from observed state.
+  Proposed state covers the automation identity, trigger, actor and
+  [occurrence-key rule](../../../kit/PERSISTENCE.md#automation-wake). Observed
+  state covers the current binding, scope and any configured trigger. If the
+  automation is not configured, say so. Record how to
+  compute the occurrence key, not an occurrence ID that has not happened. If
+  automation remains a candidate and selection or binding is missing, ambiguous
+  or mismatched, return a blocker without a draft.
+- The authorized future runner must verify the active trigger and exact
+  binding. It must atomically commit the occurrence claim, durable uniqueness
+  record and resumable pending state together before ACK. For a replay, it must
+  read the committed record for the same mapping before acknowledging it. It must
+  not dispatch the replayed occurrence again. Name who owns failures and which
+  authorized operator can stop the trigger. State the operator's stop path:
+  disable and read back the exact trigger, fence or drain work, then reconcile
+  in-flight effects at their original targets. Discovery performs none of these
+  actions.
+- Recommend the manual process when it is the better fit. When automation is
+  the better fit and the Bot binding is verified, return an inline proposal to
+  configure the trigger disabled, plus verification conditions. Do not
+  configure, enable, claim, ACK or dispatch.
