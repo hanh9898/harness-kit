@@ -9,11 +9,13 @@ Use the [proposal entry guard](../../../kit/PROPOSAL-ENTRY.md) before
 choosing an operation. A scoped request or focused caller question goes
 straight to the relevant Library path.
 
-Accept the requested operation, focused question or exact identity, consumer,
-store/scope and relevant authority or expected revision. Setup and Evolve call
-this skill internally when needed; Implement calls it before applying a
-selection. Do not start the caller's workflow or ask the user to invoke a second
-skill. Return only the information needed for the current step.
+Identify the requested operation, focused question or exact identity, the
+consumer and the store/scope. Treat authority and revision statements as
+claims to verify. For a write, verify both the exact grant and the expected
+live revision. Setup and Evolve call this skill internally when needed;
+Implement calls it before applying a selection. Do not start the caller's
+workflow or ask the user to invoke a second skill. Return only the information
+needed for the current step.
 
 | Operation | Read only what is needed |
 | --- | --- |
