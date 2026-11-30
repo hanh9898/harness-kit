@@ -12,5 +12,5 @@ for pass two under `coordination-discovery`. Return findings and intent inline, 
 **Core question:** What order, ownership and handoffs does this work need?
 
 - Trace producer outputs, consumer inputs, prerequisites and owners. Compare the proposed route with a simpler manual path.
-- For a native repo schedule that does not wake a Bot, check the trigger, overlap, failure owner and stop path. Do not select a Bot or enable the schedule.
+- For a schedule defined in the repository, cite the source that shows whether it wakes a Bot. If it does not, return evidence for the trigger, overlap policy, failure owner, and stop procedure. Mark unknown fields and hold dependent conclusions. Do not select a Bot or enable the schedule.
 - Return the entry, handoff and completion criteria plus a recovery check for a failed or missing step. Do not publish or dispatch work.
