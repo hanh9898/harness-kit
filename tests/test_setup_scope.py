@@ -171,3 +171,19 @@ def test_wrong_field_types_are_named_without_a_traceback(tmp_path, field, value,
     assert diagnostic in result.stderr
     assert "Traceback" not in result.stderr
     assert "scope selection does not authorize effect" not in result.stderr
+
+
+def test_object_inside_effects_does_not_crash_when_bot_identity_is_missing(tmp_path):
+    record = scenario(
+        request="Set up a Bot, no repository.",
+        intent="bot-only",
+        basis=["user-request"],
+        user_view={"text": "Scope: only a Bot. The exact Bot is still unverified.", "shown_profile": "bot-only", "options": [], "bot_question_asked": False},
+        recorded_profile="bot-only",
+        bot_identity="missing",
+        effects=[{"op": "configure-bot"}],
+    )
+    result = check(tmp_path, record)
+    assert result.returncode == 1
+    assert "effects must be an array of effect names" in result.stderr
+    assert "Traceback" not in result.stderr
