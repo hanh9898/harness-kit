@@ -115,7 +115,11 @@ def test_pr_reconciliation_uses_live_state_and_leaves_unknowns_untouched():
     body = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     guidance = body.split("\n## Reconcile PR review cards\n", 1)[1]
     assert "live state from the authoritative target" in guidance
+    assert "a new commit is not a material change by itself" in " ".join(guidance.split())
     rows = dict(re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|$", guidance, re.M))
-    assert rows["Open"].startswith("Leave the review card open")
+    assert rows["Open at the card's revision"].startswith("Leave the review card open")
+    changed = rows["Open at a materially changed revision"]
+    assert changed.startswith("Apply the [supersession rule](#keep-one-active-card-per-action)")
+    assert "If the host owns the card or the route cannot guard it, leave the card unchanged" in changed
     assert rows["Merged or closed"].startswith("Close the matching review card idempotently")
-    assert rows["Unavailable, stale or wrong target"].startswith("Leave the card unchanged")
+    assert rows["Unavailable, stale, wrong target or unverifiable revision"].startswith("Leave the card unchanged")
