@@ -20,7 +20,8 @@ for pass two under `coordination-discovery`. Return findings and intent inline, 
   explicitly selected Bot, its binding and scope. There is no default Bot, role
   match, chat match or fan-out. Separate proposed state from observed state.
   Proposed state covers the automation identity, trigger, actor and
-  occurrence-key rule. Observed state covers the current binding, scope and any
+  [occurrence-key rule](../../../kit/PERSISTENCE.md#automation-wake). Observed
+  state covers the current binding, scope and any
   configured trigger. If the automation is not configured, say so. Record how to
   compute the occurrence key, not an occurrence ID that has not happened. If
   automation remains a candidate and selection or binding is missing, ambiguous
