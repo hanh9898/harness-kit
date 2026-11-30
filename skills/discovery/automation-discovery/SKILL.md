@@ -23,8 +23,8 @@ for pass two under `coordination-discovery`. Return findings and intent inline, 
   occurrence-key rule. Observed state covers the current binding, scope and any
   configured trigger. If the automation is not configured, say so. Record how to
   compute the occurrence key, not an occurrence ID that has not happened. If
-  selection or binding is missing, ambiguous or mismatched, return a blocker
-  without a draft.
+  automation remains a candidate and selection or binding is missing, ambiguous
+  or mismatched, return a blocker without a draft.
 - The authorized future runner must verify the active trigger and exact
   binding. It must atomically commit the occurrence claim, durable uniqueness
   record and resumable pending state together before ACK. For a replay, it must
