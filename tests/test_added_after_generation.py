@@ -202,6 +202,7 @@ def test_cli_contract_covers_entrypoint_store_and_catalog_flags():
     assert "`kit list`" in detail
     assert "`kit show`" in detail
     assert "explicit store" in detail
+    assert "`--dir` after `kit` and before the subcommand" in detail
 
 
 @pytest.mark.parametrize("query", [
