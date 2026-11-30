@@ -89,13 +89,16 @@ Do not disclose the answer on another route.
 On a [verified automation wake](../../../kit/PERSISTENCE.md#automation-wake) or
 when the Bot resumes interactively, use the canonical repo and PR ID.
 Read live state from the authoritative target. An event is a hint to reconcile,
-not proof that the PR is terminal.
+not proof that the PR is terminal. For an open PR, compare the route's
+authoritative review revision with the card's subject revision; a new commit
+is not a material change by itself.
 
 | Live PR state | Card action |
 | --- | --- |
-| Open | Leave the review card open. |
+| Open at the card's revision | Leave the review card open. |
+| Open at a materially changed revision | Apply the [supersession rule](#keep-one-active-card-per-action) before treating the review as current. If the host owns the card or the route cannot guard it, leave the card unchanged and report the mismatch for manual reconciliation. |
 | Merged or closed | Close the matching review card idempotently, recording the observed state and evidence. |
-| Unavailable, stale or wrong target | Leave the card unchanged; mark reconciliation unverified. |
+| Unavailable, stale, wrong target, or open with an unverifiable revision | Leave the card unchanged; mark reconciliation unverified. |
 
 Require card-close authority. If the host owns PR card settlement, verify its
 result rather than issuing a second close. Do not settle separate approval or
