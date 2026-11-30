@@ -167,7 +167,7 @@ def test_cli_contract_covers_library_write_grant_commands():
 def test_cli_contract_covers_mutation_input_revision_and_expiry_flags():
     detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
     assert "`--input`" in detail
-    assert "`--expect-revision`" in detail
+    assert "`--expect-revision N`" in detail
     assert "`--source`" in detail
     assert "`--ttl-seconds`" in detail
     assert "revision conflicts" in detail
@@ -179,7 +179,7 @@ def test_cli_contract_covers_mutation_input_revision_and_expiry_flags():
 def test_cli_contract_covers_selection_write_revision_and_grant_scope():
     detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
     assert "selection writes" in detail
-    assert "`--expect-selection-revision`" in detail
+    assert "`--expect-selection-revision N`" in detail
     assert "unguarded stores" in detail
     assert "matching pack binding" in detail
     assert "method selections require a write grant" in detail
@@ -197,12 +197,12 @@ def test_cli_contract_requires_strict_configured_store_reads():
 
 def test_cli_contract_covers_entrypoint_store_and_catalog_flags():
     detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
-    assert "`--store`" in detail
-    assert "`--dir`" in detail
+    assert "`--store PATH`" in detail
+    assert "`--dir DIR`" in detail
     assert "`kit list`" in detail
     assert "`kit show`" in detail
     assert "explicit store" in detail
-    assert "`--dir` after `kit` and before the subcommand" in detail
+    assert "`--dir DIR` after `kit` and before the subcommand" in detail
 
 
 @pytest.mark.parametrize("query", [
@@ -225,6 +225,15 @@ def test_cli_contract_covers_entrypoint_store_and_catalog_flags():
     "--input RESOURCE.json",
     "--input PLAN.json",
     "--input DECISION.json",
+    "search QUERY",
+    "show QUERY",
+    "pack-show ID",
+    "pack-browse",
+    "--store PATH",
+    "--dir DIR",
+    "--expect-revision N",
+    "--expect-selection-revision N",
+    "--node NODE",
 ])
 def test_cli_contract_is_discoverable_for_exact_documented_invocations(tmp_path, query):
     store = tmp_path / "library.sqlite3"
@@ -242,8 +251,14 @@ def test_cli_contract_covers_exact_documented_invocations():
         "`--source supplied`", "`--source saved`", "`--write-grant ID`",
         "`--pack-binding FILE`", "`--kit-dir DIR`", "`--candidate FILE`",
         "`--input RESOURCE.json`", "`--input PLAN.json`", "`--input DECISION.json`",
+        "`search QUERY`", "`show QUERY`", "`pack-show ID`", "`pack-browse`",
+        "`--store PATH`", "`--dir DIR`", "`--expect-revision N`",
+        "`--expect-selection-revision N`", "`--node NODE`",
     ]:
         assert text in detail
+    assert "`pack-discover` with `--node NODE` and `--pack-binding FILE`" in detail
+    assert "`pack-browse` or `pack-show ID` with `--pack-binding FILE`" in detail
+    assert "unbound discovery returns zero suggestions" in detail
 
 
 @pytest.mark.parametrize("query", [
