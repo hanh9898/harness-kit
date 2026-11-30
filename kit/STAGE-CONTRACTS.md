@@ -48,16 +48,23 @@ Required: exactly one of `request` (original non-blank text) or `request_ref`
 `dependency_refs`; `needed_route_refs` (references for only the still-needed
 drafting routes, not authority to resolve or invoke them).
 
-Optional: compatible `spec_ref` and `ticket_ref`. A `ticket_ref` is an object
-with `instance`, `namespace`, `id` (references), and `revision`.
+Optional: `spec_ref` for a compatible spec and `ticket_ref` for an existing
+ticket to check. A `ticket_ref` is an object with `instance`, `namespace`,
+`id` (references), and `revision`. Its presence does not establish coverage.
+When more tickets are relevant, the caller points to them from the existing
+scoped decision record opened through `decision_ref`. Reopen those links in the
+receiving scope; if required links cannot be supplied or read, report unknown
+coverage for the affected slices rather than dropping the references.
+Use the [preparation route choices](../skills/harness/harness-implement/ROUTES.md#prepare-only-missing-artifacts)
+to identify confirmed gaps even when a ticket exists.
 
-`DesignReady` only marks the design ready to draft. Implement checks artifact
-compatibility and drafts only what is missing. If the spec is missing, resolve
-`to-spec` first. A compatible spec or a new draft does not establish approval.
+`DesignReady` only marks the design ready to draft. If the spec is missing,
+Implement resolves `to-spec` first. A compatible spec or a new draft does not
+establish approval.
 If ticket drafting is needed, Implement must
 [verify current approval of the exact spec revision](../skills/harness/harness-implement/WORK.md#spec-approval-h5)
-before resolving or invoking `to-tickets`. Drafting routes get no publication
-or effect authority.
+before resolving or invoking `to-tickets` for confirmed gaps. Drafting routes
+get no publication or effect authority.
 
 ## Setup or Evolve → Implement: `publish`
 

@@ -15,7 +15,7 @@ this source tree.
 
 | Case | Discriminating observations |
 | --- | --- |
-| Clear correction, explicit and natural intent | Actual Evolve loading and required original methods; reuse compatible spec/ticket refs, including legacy. If just the ticket is missing, v1 `prepare` keeps the spec and only resolves the ticket route. Both compatible means no preparation or duplicate publication. |
+| Clear correction, explicit and natural intent | Actual Evolve loading and required original methods. With a compatible spec, v1 `prepare` drafts only confirmed ticket gaps. With full coverage, it skips preparation and duplicate publication. |
 | Existing Harness without a Setup catalog | Resolve only needed routes in the actual caller; record exact ID, source and revision/digest. Unverified execution waits without Setup, reinstall or caller substitution. |
 | Mixed product and Harness findings | Product source stays read-only. A wrong, missing, shared or ambiguous Harness namespace blocks `publish`; only the explicitly selected canonical local record may serve small work. |
 | Missing or stale execution claim | Published ticket does not authorize dispatch. Missing, stale or conflicting claim blocks dependent effects before send. |

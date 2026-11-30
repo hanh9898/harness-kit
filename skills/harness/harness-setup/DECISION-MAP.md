@@ -24,6 +24,14 @@ It never settles unasked or unlisted branches. Before moving to the next
 branch, save a checkpoint with the branch path, outcome, confirmation or
 deferral ref, open question or blocker, and the evidence refs needed to reopen it.
 
+Before accepting a topic outcome, compare its
+[scoped Library evidence](RECORD-FORMAT.md#scoped-library-read-evidence)
+with Setup's recorded requests and reopen the cited sources. Carry both the
+requests and results into the branch checkpoint. Keep any choice that needs
+a missing or blocked read open; record the basis for independent choices
+separately. An approved exclusion or deferral does not turn an unrun lookup
+into a result.
+
 Validate the local transition record at each state change:
 
 ```sh
@@ -79,8 +87,10 @@ scope and dependency order if needed; do not use a fixed token threshold.
 Record readiness and remaining blockers by scope and decision version; redo
 the affected check on a change. Readiness permits preparation, not publication
 or effect. Before reporting it, validate a `design-ready` transition record
-with every applicable branch outcome, branch-specific confirmation and branch
-checkpoint. Missing or invalid input means no `DesignReady` claim.
+with the [required branch outcomes](RECORD-FORMAT.md#setup-transition-records),
+branch-specific confirmations and checkpoints. Reopen the records that
+justify exclusions and deferrals. Missing or invalid input means no
+`DesignReady` claim.
 
 Before closing or handing off, verify actual evidence from the record with
 receiving-session access. Use full tracker URLs or paths relative to a named

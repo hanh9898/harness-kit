@@ -24,6 +24,8 @@ EVOLVE = HARNESS / "harness-evolve"
 IMPLEMENT = HARNESS / "harness-implement"
 LIBRARY_SKILL = HARNESS / "harness-library"
 DISCOVERY = SETUP / "DISCOVERY.md"
+SETUP_RECORD = SETUP / "RECORD-FORMAT.md"
+LIBRARY_READ = LIBRARY_SKILL / "READ.md"
 ROUTES = IMPLEMENT / "ROUTES.md"
 ACTIVATION = SETUP / "ACTIVATION.md"
 WORK = IMPLEMENT / "WORK.md"
@@ -40,6 +42,9 @@ ENTRIES = (*(path / "SKILL.md" for path in DEFAULT), INBOX, MEMORY)
 OVERRIDES = {name: f"harness-project-{name}" for name in ("to-spec", "to-tickets", "implement")}
 
 REQUIRED = {
+    SETUP_RECORD: {
+        "setup.branch-settled": "setup.branch-confirmation setup.branch-checkpoint setup.scoped-library-evidence",
+    },
     ACTIVATION: {
         "setup.install": "entry.explicit-apply authority.install setup.preflight",
         "setup.discovery": "method.grilling method.domain-modeling",
@@ -214,6 +219,10 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (SETUP / "SKILL.md", ACTIVATION, "verify-upstream-prerequisites"),
     (SETUP / "SKILL.md", ACTIVATION, ""),
     (DISCOVERY, ACTIVATION, "verify-upstream-prerequisites"),
+    (DISCOVERY, SETUP_RECORD, "scoped-library-read-evidence"),
+    (DISCOVERY, LIBRARY_READ, "scoped-lookup-result"),
+    (SETUP / "DECISION-MAP.md", SETUP_RECORD, "scoped-library-read-evidence"),
+    (SETUP_RECORD, LIBRARY_READ, "scoped-lookup-result"),
     (ACTIVATION, PROPOSAL, "selection-h1"),
     (ACTIVATION, SETUP / "ENVIRONMENT.md", "host-managed-bot-configuration"),
     (Path("examples/bot-first-run/README.md"), SETUP / "ENVIRONMENT.md", "host-managed-bot-configuration"),
@@ -228,7 +237,8 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (INBOX, WORK, "tasks-board-and-inbox"),
     (INBOX, PERSISTENCE, "automation-wake"),
     (PROPOSAL, PERSISTENCE, "automation-wake"),
-    (LIBRARY_SKILL / "READ.md", LIBRARY, "configured-store-reads"),
+    (LIBRARY_READ, LIBRARY, "configured-store-reads"),
+    (LIBRARY_READ, SETUP_RECORD, "scoped-library-read-evidence"),
     (LIBRARY_SKILL / "WRITE.md", LIBRARY, "guarded-writes"),
     *((source, PERSISTENCE, "continuation-handoff") for source in (
         SETUP / "SKILL.md", SETUP / "RESUME.md", WRITEBACK,
@@ -360,7 +370,7 @@ def test_prepare_contract_defers_ticket_route_resolution_until_h5():
     assert (
         found
         and before.endswith("If ticket drafting is needed, Implement must ")
-        and after.startswith(" before resolving or invoking `to-tickets`.")
+        and after.startswith(" before resolving or invoking `to-tickets` for confirmed gaps.")
         and prepare.count("`to-tickets`") == 1
     ), "The prepare contract must put H5 before ticket route resolution"
     require_link(STAGE_CONTRACTS, WORK, "spec-approval-h5")

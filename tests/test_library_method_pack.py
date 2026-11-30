@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import shlex
 import shutil
 import sqlite3
 from contextlib import closing
@@ -12,6 +13,7 @@ import pytest
 from conftest import ROOT, run
 from test_library_read_no_write import NO_WRITE_UNAVAILABLE, files, no_write_host
 from test_library_selection import CLI, decision, initialize_empty_store
+from test_setup_gates import TRANSITION, base_record, write_record
 
 
 PACK = ROOT / "packs/verification-methods"
@@ -106,6 +108,66 @@ def test_repo_only_without_opt_in_does_not_touch_any_sources(bound):
     assert files(store.parent) == before
 
 
+def test_discovery_library_evidence_crosses_setup_intake(ready):
+    store, _, core, binding = ready
+    root = store.parent
+    record = base_record()
+    branch = next(item for item in record["branch_outcomes"] if item["path"] == NODE)
+    core_request = dict(
+        question="zz-setup-no-verification-candidate", target="core",
+        consumer_ref="consumer:verification", scope_ref="scope:personal",
+        store_ref=str(store), pin_ref=str(core),
+    )
+    pack_request = dict(
+        core_request, question="Is a method suitable for the confirmed facts?",
+        target="method-pack", pin_ref=str(binding),
+    )
+    branch["library_requests"] = [core_request, pack_request]
+
+    before = files(root)
+    core_empty = run(CLI, "--store", store, "--require-existing-store",
+                     "search", core_request["question"], "--kit-dir", core)
+    facts = ("repeated-same-gate",)
+    bound_empty = discover(ready, facts)
+    unbound = discover(ready, facts, binding=False)
+    assert result(core_empty)["matches"] == []
+    assert bound_empty.stdout == unbound.stdout
+    assert result(bound_empty)["matches"] == result(unbound)["matches"] == []
+    assert bound_empty.args[-7:] == [
+        "--pack-binding", str(binding), "pack-discover", "--node", NODE, "--fact", facts[0],
+    ]
+    assert "--pack-binding" not in unbound.args
+    assert files(root) == before
+
+    def readback(request, response):
+        path = root / f"{request['target']}-result.json"
+        write_json(path, {"argv": response.args, "exit": response.returncode, "output": result(response)})
+        return dict(request, status="empty", evidence_ref=str(path))
+
+    core_read = readback(core_request, core_empty)
+    pack_read = readback(pack_request, bound_empty)
+    unconfigured = dict(pack_read, status="unconfigured")
+    del unconfigured["store_ref"]
+    config_evidence = root / "pack-configuration.json"
+    write_json(config_evidence, {"consumer": pack_request["consumer_ref"], "pack_binding_configured": False})
+    unconfigured["evidence_ref"] = str(config_evidence)
+    independently_settled = dict(unconfigured, independence_ref="decision:keep-existing-local-verification")
+
+    for label, reads, error in [
+        ("bound empty", [core_read, pack_read], ""),
+        ("pack evidence omitted", [core_read], "missing scoped Library read evidence for method-pack request"),
+        ("unbound pack", [core_read, unconfigured], "unconfigured Library read cannot support"),
+        ("local-only choice with pack unconfigured", [core_read, independently_settled], ""),
+    ]:
+        branch["library_reads"] = reads
+        transition, original = write_record(root, record)
+        response = run(TRANSITION, transition)
+        print(f"{label}: exit {response.returncode}; {(response.stdout + response.stderr).strip()}")
+        assert response.returncode == bool(error)
+        assert error in response.stderr
+        assert transition.read_text(encoding="utf-8") == original
+
+
 @pytest.mark.parametrize(("node", "facts", "expected"), [
     (NODE, (), set()),
     (NODE, EVAL + FAILED, {BLIND, PREMISE}),
@@ -148,6 +210,37 @@ def test_browse_views_share_ids_and_open_only_selected_body(ready):
     blocked(call(ready, "pack-show", "../index.json"), "Unknown method ID")
     blocked(call(ready, "pack-browse", "--scenario", "unknown"), "Unknown method scenario")
     assert result(call(ready, "search", BLIND, with_binding=False))["total"] == 0
+
+
+def test_read_guide_separates_core_and_pack_selection(ready):
+    store, _, core, binding = ready
+    guide = (ROOT / "skills/harness/harness-library/READ.md").read_text(encoding="utf-8")
+    examples = [code for code in guide.split("`")[1::2] if code.startswith("library ")]
+    missing = "zz-cycle5-no-candidate-f36fb"
+
+    def read_example(operation, placeholder, identity):
+        commands = [code for code in examples if f" {operation} {placeholder} " in code]
+        assert len(commands) == 1, f"Expected one {operation} example for {placeholder}"
+        values = {placeholder: identity, "<selected-path>": store,
+                  "<pinned-catalog>": core, "<verified-binding>": binding}
+        return run(CLI, *(values.get(arg, arg) for arg in shlex.split(commands[0])[1:]))
+
+    before = files(store.parent)
+    core_state = result(read_example("selection", "<id>", "software-factory"))
+    assert core_state["effective"]
+    assert core_state["current_snapshot"]["reference"] == "legos.csv#software-factory"
+    assert result(read_example("selection-history", "<id>", "software-factory")) == []
+
+    pack_state = result(read_example("selection", "<method-id>", BLIND))
+    assert pack_state["available"] and pack_state["effective"]
+    assert pack_state["current_snapshot"]["reference"] == f"index.json#{BLIND}"
+    assert result(read_example("selection-history", "<method-id>", BLIND)) == []
+
+    assert not result(read_example("selection", "<id>", missing))["available"]
+    blocked(read_example("selection", "<method-id>", missing), f"Unknown method ID: {missing}")
+    assert result(read_example("selection-history", "<id>", missing)) == []
+    blocked(read_example("selection-history", "<method-id>", missing), f"Unknown method ID: {missing}")
+    assert files(store.parent) == before
 
 
 def test_pack_reads_preserve_sqlite_and_sidecar_bytes(bound, no_write_host):
