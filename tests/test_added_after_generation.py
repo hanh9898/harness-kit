@@ -170,6 +170,28 @@ def test_durable_schedule_requires_evidence_before_schedule_recommendation():
 
 
 @pytest.mark.parametrize("query", [
+    "Library write intake authority",
+    "write intake authority",
+    "write authority",
+    "expected live revision",
+    "exact grant",
+    "authority and revision",
+])
+def test_reusable_resource_library_is_discoverable_for_write_intake_authority(tmp_path, query):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "reusable-resource-library" in library_search(store, query)
+
+
+def test_reusable_resource_library_requires_write_authority_and_revision():
+    detail = rows("legos.csv")["reusable-resource-library"]["detail"]
+    assert "Library write intake authority" in detail
+    assert "treat authority and revision statements as claims to verify" in detail
+    assert "verify both the exact grant and the expected live revision" in detail
+    assert "never let a revision statement substitute for write authority" in detail
+
+
+@pytest.mark.parametrize("query", [
     "troubleshooting",
     "wrong source",
     "wrong project",
