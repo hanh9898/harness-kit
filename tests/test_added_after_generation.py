@@ -172,6 +172,8 @@ def test_cli_contract_covers_selection_write_revision_and_grant_scope():
     assert "`--expect-selection-revision`" in detail
     assert "unguarded stores" in detail
     assert "matching pack binding" in detail
+    assert "method selections require a write grant" in detail
+    assert "even on unguarded stores" in detail
 
 
 @pytest.mark.parametrize("query", [
