@@ -85,8 +85,8 @@ def test_inbox_identity_contract(key, fields):
         )),
         ("SKILL.md", "Hand off work with an open ask", (
             "pass references to the canonical card and its delivery records and any reply records",
-            "record the authoritative subject revision, exact requested action, next authorized owner, and next action that owner is authorized to take",
-            "check that the next owner can read every reference in the same bot's scope",
+            "record the authoritative subject revision, exact requested action, next authorized recipient, and next action that recipient is authorized to take",
+            "check that the next recipient can read every reference in the same bot's scope",
             "opens the referenced card and records without changing them",
             "the card is still active, the card's subject revision still matches the live subject, and the delivery and reply records belong to that card",
             "holds the dependent action",

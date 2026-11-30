@@ -91,13 +91,14 @@ When another session continues work with an open ask, use the
 
 1. Pass references to the canonical card and its delivery records and any
    reply records. Record the authoritative subject revision, exact requested
-   action, next authorized owner, and next action that owner is authorized to
-   take.
-2. Check that the next owner can read every reference in the same Bot's scope.
-3. Before acting, the next owner opens the referenced card and records without
-   changing them. The next owner verifies that the card is still active, the
+   action, next authorized recipient, and next action that recipient is
+   authorized to take.
+2. Check that the next recipient can read every reference in the same Bot's
+   scope.
+3. Before acting, the recipient opens the referenced card and records without
+   changing them. The recipient verifies that the card is still active, the
    card's subject revision still matches the live subject, and the delivery
-   and reply records belong to that card. If any check fails, the next owner
+   and reply records belong to that card. If any check fails, the recipient
    holds the dependent action.
 
 The handoff does not transfer authority, reopen a settled card, create a card,
