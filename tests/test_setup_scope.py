@@ -2,6 +2,8 @@
 import json
 import subprocess
 
+import pytest
+
 from conftest import KIT, run
 
 SCOPE = KIT / "scripts/check-setup-scope"
@@ -147,3 +149,41 @@ def test_bare_request_cannot_use_empty_user_request_as_decision_evidence(tmp_pat
     result = check(tmp_path, value)
     assert result.returncode == 1
     assert "user-selection" in result.stderr
+
+
+@pytest.mark.parametrize(("field", "value", "diagnostic"), [
+    ("request", None, "request must be a string"),
+    ("basis", None, "basis must be an array of references or fact labels"),
+    ("basis", [{"ref": "choice:repo"}], "basis must be an array of references or fact labels"),
+    ("effects", {"planned": []}, "effects must be an array of effect names"),
+])
+def test_wrong_field_types_are_named_without_a_traceback(tmp_path, field, value, diagnostic):
+    record = scenario(
+        request="Set up Harness guidance for this repository.",
+        intent="repo-only",
+        basis=["user-request"],
+        user_view={"text": "Scope: only this repository.", "shown_profile": "repo-only", "options": [], "bot_question_asked": False},
+        recorded_profile="repo-only",
+    )
+    record[field] = value
+    result = check(tmp_path, record)
+    assert result.returncode == 1
+    assert diagnostic in result.stderr
+    assert "Traceback" not in result.stderr
+    assert "scope selection does not authorize effect" not in result.stderr
+
+
+def test_object_inside_effects_does_not_crash_when_bot_identity_is_missing(tmp_path):
+    record = scenario(
+        request="Set up a Bot, no repository.",
+        intent="bot-only",
+        basis=["user-request"],
+        user_view={"text": "Scope: only a Bot. The exact Bot is still unverified.", "shown_profile": "bot-only", "options": [], "bot_question_asked": False},
+        recorded_profile="bot-only",
+        bot_identity="missing",
+        effects=[{"op": "configure-bot"}],
+    )
+    result = check(tmp_path, record)
+    assert result.returncode == 1
+    assert "effects must be an array of effect names" in result.stderr
+    assert "Traceback" not in result.stderr
