@@ -227,6 +227,10 @@ def test_repo_only_schedule_stays_in_workflow_discovery():
     assert "native repo schedules that do not wake a Bot in workflow discovery" in coordination
     assert "only for in-scope Bot wake design" in coordination
     assert "Do not select a Bot or enable the schedule" in workflow
+    assert "cite the source showing whether it wakes a Bot" in workflow
+    assert "report the trigger, overlap, failure owner and stop path with evidence or `unknown`" in workflow
+    assert "hold conclusions that depend on unknowns" in workflow
+    assert "concrete recovery check for each failed or missing step" in workflow
 
 
 def test_first_time_setup_uses_the_structured_continuation_handoff():
