@@ -27,6 +27,7 @@ TYPES = {
     "reference": reference,
     "non-blank text": text,
     "reference array": reference_array,
+    "non-empty reference array": lambda value: reference_array(value) and bool(value),
     "non-empty acceptance array": lambda value: isinstance(value, list) and bool(value) and all(map(text, value)),
     "revision": lambda value: nonnegative_integer(value) or reference(value),
     "nonnegative integer": nonnegative_integer,
@@ -86,7 +87,7 @@ OPERATIONS = {
             "enabled": "boolean",
             "available": "boolean",
             "effective": "boolean",
-            "evidence_refs": "reference array",
+            "evidence_refs": "non-empty reference array",
         },
         {
             "content_revision": "revision",
