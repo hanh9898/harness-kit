@@ -33,6 +33,9 @@ CHILD_PARENTS = {
 KNOWN_PATHS = frozenset((*MAIN_BRANCHES, *CHILD_PARENTS))
 TRANSITIONS = ("design-ready", "prepare", "verified")
 HANDOFF_OPERATIONS = ("prepare", "publish", "execute", "result")
+LIBRARY_LOOKUP_FIELDS = ("question", "consumer_ref", "scope_ref", "target")
+LIBRARY_READ_FIELDS = {*LIBRARY_LOOKUP_FIELDS, "status", "evidence_ref"}
+LIBRARY_BINDING_FIELDS = {"store_ref", "pin_ref"}
 
 
 def load_stage_checker():
@@ -115,6 +118,108 @@ def validate_confirmations(record, errors):
     return by_ref
 
 
+def library_lookup_key(value, path, errors):
+    for key in LIBRARY_LOOKUP_FIELDS[:-1]:
+        if not reference(value[key]):
+            errors.append(f"{path}.{key} must be non-empty text")
+    if value["target"] not in ("core", "method-pack"):
+        errors.append(f"{path}.target must be core or method-pack")
+    if all(reference(value[key]) for key in LIBRARY_LOOKUP_FIELDS):
+        return tuple(value[key] for key in LIBRARY_LOOKUP_FIELDS)
+
+
+def validate_library_requests(outcome, path, errors):
+    requests = outcome.get("library_requests", [])
+    if not isinstance(requests, list) or not requests:
+        if outcome["status"] == "settled" or "library_requests" in outcome:
+            errors.append(f"{path}.library_requests must record the scoped lookup(s) Setup requested")
+        return {}
+
+    by_lookup = {}
+    for index, request in enumerate(requests):
+        field = f"{path}.library_requests[{index}]"
+        if not require_keys(request, set(LIBRARY_LOOKUP_FIELDS), LIBRARY_BINDING_FIELDS, field, errors):
+            continue
+        for key in sorted(LIBRARY_BINDING_FIELDS & request.keys()):
+            if not reference(request[key]):
+                errors.append(f"{field}.{key} must be non-empty text")
+        identity = library_lookup_key(request, field, errors)
+        if identity in by_lookup:
+            errors.append(f"{field} duplicates a scoped Library request")
+        elif identity is not None:
+            by_lookup[identity] = (request, field)
+    return by_lookup
+
+
+def validate_library_reads(outcome, path, errors):
+    requests = validate_library_requests(outcome, path, errors)
+    reads = outcome.get("library_reads", [])
+    settled = outcome["status"] == "settled"
+    if not isinstance(reads, list) or ("library_reads" in outcome and not reads):
+        errors.append(f"{path}: missing scoped Library read evidence; library_reads must be a non-empty array")
+        return
+
+    seen = set()
+    for index, read in enumerate(reads):
+        field = f"{path}.library_reads[{index}]"
+        status = read.get("status") if isinstance(read, dict) else None
+        success = status in ("matches", "empty")
+        required = LIBRARY_READ_FIELDS | LIBRARY_BINDING_FIELDS if success else LIBRARY_READ_FIELDS
+        optional = {"reuse"} if success else {"independence_ref", *LIBRARY_BINDING_FIELDS}
+        if not require_keys(read, required, optional, field, errors):
+            continue
+        text_fields = {"evidence_ref", "independence_ref", *LIBRARY_BINDING_FIELDS}
+        for key in sorted(text_fields & read.keys()):
+            if not reference(read[key]):
+                errors.append(f"{field}.{key} must be non-empty text")
+        identity = library_lookup_key(read, field, errors)
+        if identity in seen:
+            errors.append(f"{field} duplicates a scoped Library result")
+        elif identity is not None:
+            seen.add(identity)
+            if identity not in requests:
+                errors.append(f"{field} does not match a scoped Library request")
+            else:
+                request, _ = requests[identity]
+                for key in sorted(LIBRARY_BINDING_FIELDS & request.keys()):
+                    if (success or key in read) and read.get(key) != request[key]:
+                        errors.append(f"{field}.{key} does not match the scoped Library request")
+        if success:
+            if "reuse" in read:
+                validate_library_reuse(read, field, errors)
+        elif status in ("unavailable", "unconfigured"):
+            if status == "unconfigured" and "store_ref" in read:
+                errors.append(f"{field}.store_ref is not valid for an unconfigured store")
+            if settled and not reference(read.get("independence_ref")):
+                errors.append(
+                    f"{field}: {status} Library read cannot support Library-dependent choices; "
+                    "independence_ref is required to settle only unaffected work"
+                )
+        else:
+            errors.append(f"{field}.status must be matches, empty, unavailable or unconfigured")
+
+    if settled:
+        for identity, (_, field) in requests.items():
+            if identity not in seen:
+                errors.append(f"{field}: missing scoped Library read evidence for {identity[-1]} request")
+
+
+def validate_library_reuse(read, path, errors):
+    reuse = read["reuse"]
+    field = f"{path}.reuse"
+    if not require_keys(reuse, {"read", "current_check_ref"}, set(), field, errors):
+        return
+    check_ref = reuse["current_check_ref"]
+    if not reference(check_ref) or check_ref == read["evidence_ref"]:
+        errors.append(f"{field}.current_check_ref must cite a separate current readback")
+    fields = LIBRARY_READ_FIELDS | LIBRARY_BINDING_FIELDS
+    prior = reuse["read"]
+    if require_keys(prior, fields, set(), f"{field}.read", errors):
+        for key in sorted(fields):
+            if prior[key] != read[key]:
+                errors.append(f"{field}.read.{key} does not match the current scoped Library read")
+
+
 def validate_branch_outcomes(record, confirmations, errors):
     outcomes = record.get("branch_outcomes")
     if not isinstance(outcomes, list):
@@ -127,7 +232,7 @@ def validate_branch_outcomes(record, confirmations, errors):
         if not require_keys(
             outcome,
             {"path", "status", "decision_ref", "confirmation_ref", "checkpoint_ref"},
-            {"deferral_ref", "revisit_ref"},
+            {"deferral_ref", "revisit_ref", "library_requests", "library_reads"},
             path,
             errors,
         ):
@@ -157,6 +262,7 @@ def validate_branch_outcomes(record, confirmations, errors):
                     errors.append(f"{path}.{field} is required for an approved deferral")
         elif "deferral_ref" in outcome or "revisit_ref" in outcome:
             errors.append(f"{path}: deferral fields require status deferred")
+        validate_library_reads(outcome, path, errors)
 
     for branch in MAIN_BRANCHES:
         if branch not in by_path:

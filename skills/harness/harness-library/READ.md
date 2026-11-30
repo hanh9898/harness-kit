@@ -70,6 +70,29 @@ History can outlive a catalog. Check the pin independently. Revision 0 and
 empty history are valid only after a ready-store read. The same ID in
 `supplied` and `saved` means distinct resources.
 
+## Scoped lookup result
+
+For a focused Discovery lookup, return the result with the requested
+`question`, actual `consumer_ref`, Library `scope_ref`, and `target`
+(`core` or `method-pack`). Include `status` and an `evidence_ref` the
+consumer can reopen:
+
+| Status | Evidence |
+| --- | --- |
+| `matches` or `empty` | Successful scoped output and the verified `store_ref` and `pin_ref`. A pack pin identifies the verified pack binding. Only classify no matches as `empty` after that bound read completed. |
+| `unavailable` | The blocker, such as missing access or an unverifiable pin. Include the intended `store_ref` and `pin_ref` if known; do not fall back. |
+| `unconfigured` | Readback showing the scope has no configured binding. Omit `store_ref`; include the intended `pin_ref` if known. This is not an empty result. |
+
+Unbound `pack-discover` can return an empty payload without reading the pack.
+Neither that payload nor a core result answers a method-pack request.
+For a successful pack lookup, cite a receipt that ties the output to the
+actual invocation: verified binding and pin, node, facts passed (including
+none), and exit status. The consumer must reopen the receipt; a binding
+verified separately from the execution does not prove it was used.
+For [reused evidence](../harness-setup/RECORD-FORMAT.md#scoped-library-read-evidence),
+return the earlier successful result with the separate current readback.
+The consumer owns any choice that uses or does not need the result.
+
 ## Selection handoff
 
 Use the live read in the consumer's authorized store and scope. Return a v1

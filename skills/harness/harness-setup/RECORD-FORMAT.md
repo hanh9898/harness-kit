@@ -141,6 +141,11 @@ confirmed scope decision that explains why the child does not apply. Children
 of a deferred or not-applicable parent may be omitted unless a confirmation
 lists them. A child cannot be settled under an unsettled parent.
 
+A settled branch must include `library_requests` and matching `library_reads`.
+For a deferral or exclusion, retain any requests made and results obtained;
+omit the fields if none exist and keep the approved deferral or exclusion
+evidence.
+
 Embed handoffs under `handoffs` by operation. `prepare` requires
 `handoffs.prepare`. `verified` requires `prepare`, `publish`, `execute` and
 `result`, plus non-empty `acceptance_evidence` entries with `acceptance_ref`
@@ -150,6 +155,43 @@ and assignment references must agree across the chain.
 
 A failed check blocks the state claim. It does not change records, target
 files, tickets or grants.
+
+### Scoped Library read evidence
+
+Record each `library_requests` entry before asking Library: `question`,
+`consumer_ref` (the actual consumer), `scope_ref` (the Library scope) and
+`target` (`core` or `method-pack`), with the intended `store_ref` and
+`pin_ref` if known. An optional pack is not a required lookup for a choice
+that does not need it. A required pack lookup cannot be covered by core.
+
+Copy Setup's request list from the branch checkpoint, not from the topic's
+answer. Record the [Library result](../harness-library/READ.md#scoped-lookup-result)
+in `library_reads`, at most one per request. The question, consumer, scope
+and target must match; any returned store or pin must match the intended
+one if recorded. Before accepting a result or reuse, reopen the request list
+and cited binding and result evidence. The local checker validates shape
+and consistency, not live permissions, freshness or provenance.
+
+For a blocked read, a settled outcome must cite an `independence_ref` that
+explains why the confirmed choices in that outcome do not need the lookup.
+Keep affected choices open. A missing entry is an omitted lookup, not an
+empty or blocked result. Do not settle a branch by dropping its evidence.
+
+To reuse a successful read, add `reuse` with its previous `read` entry
+(without reuse metadata) and a separate `current_check_ref`. Reopen the
+prior result and verify that the question, consumer, store, scope, target,
+pin and result still apply. Cite that readback in `current_check_ref`. If
+the old result is stale, unreadable or for a different binding, read again
+or report the blocker.
+
+```v1-gates
+[
+  {"id": "setup.branch-confirmation", "requires": []},
+  {"id": "setup.branch-checkpoint", "requires": []},
+  {"id": "setup.scoped-library-evidence", "requires": []},
+  {"id": "setup.branch-settled", "requires": ["setup.branch-confirmation", "setup.branch-checkpoint", "setup.scoped-library-evidence"]}
+]
+```
 
 ## Historical formats
 

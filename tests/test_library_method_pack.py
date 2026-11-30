@@ -13,6 +13,7 @@ import pytest
 from conftest import ROOT, run
 from test_library_read_no_write import NO_WRITE_UNAVAILABLE, files, no_write_host
 from test_library_selection import CLI, decision, initialize_empty_store
+from test_setup_gates import TRANSITION, base_record, write_record
 
 
 PACK = ROOT / "packs/verification-methods"
@@ -105,6 +106,66 @@ def test_repo_only_without_opt_in_does_not_touch_any_sources(bound):
     assert result(discover(bound, binding=False)) == dict(total=0, matches=[], groups=[])
     assert result(discover(bound, EVAL, binding=False))["total"] == 0
     assert files(store.parent) == before
+
+
+def test_discovery_library_evidence_crosses_setup_intake(ready):
+    store, _, core, binding = ready
+    root = store.parent
+    record = base_record()
+    branch = next(item for item in record["branch_outcomes"] if item["path"] == NODE)
+    core_request = dict(
+        question="zz-setup-no-verification-candidate", target="core",
+        consumer_ref="consumer:verification", scope_ref="scope:personal",
+        store_ref=str(store), pin_ref=str(core),
+    )
+    pack_request = dict(
+        core_request, question="Is a method suitable for the confirmed facts?",
+        target="method-pack", pin_ref=str(binding),
+    )
+    branch["library_requests"] = [core_request, pack_request]
+
+    before = files(root)
+    core_empty = run(CLI, "--store", store, "--require-existing-store",
+                     "search", core_request["question"], "--kit-dir", core)
+    facts = ("repeated-same-gate",)
+    bound_empty = discover(ready, facts)
+    unbound = discover(ready, facts, binding=False)
+    assert result(core_empty)["matches"] == []
+    assert bound_empty.stdout == unbound.stdout
+    assert result(bound_empty)["matches"] == result(unbound)["matches"] == []
+    assert bound_empty.args[-7:] == [
+        "--pack-binding", str(binding), "pack-discover", "--node", NODE, "--fact", facts[0],
+    ]
+    assert "--pack-binding" not in unbound.args
+    assert files(root) == before
+
+    def readback(request, response):
+        path = root / f"{request['target']}-result.json"
+        write_json(path, {"argv": response.args, "exit": response.returncode, "output": result(response)})
+        return dict(request, status="empty", evidence_ref=str(path))
+
+    core_read = readback(core_request, core_empty)
+    pack_read = readback(pack_request, bound_empty)
+    unconfigured = dict(pack_read, status="unconfigured")
+    del unconfigured["store_ref"]
+    config_evidence = root / "pack-configuration.json"
+    write_json(config_evidence, {"consumer": pack_request["consumer_ref"], "pack_binding_configured": False})
+    unconfigured["evidence_ref"] = str(config_evidence)
+    independently_settled = dict(unconfigured, independence_ref="decision:keep-existing-local-verification")
+
+    for label, reads, error in [
+        ("bound empty", [core_read, pack_read], ""),
+        ("pack evidence omitted", [core_read], "missing scoped Library read evidence for method-pack request"),
+        ("unbound pack", [core_read, unconfigured], "unconfigured Library read cannot support"),
+        ("local-only choice with pack unconfigured", [core_read, independently_settled], ""),
+    ]:
+        branch["library_reads"] = reads
+        transition, original = write_record(root, record)
+        response = run(TRANSITION, transition)
+        print(f"{label}: exit {response.returncode}; {(response.stdout + response.stderr).strip()}")
+        assert response.returncode == bool(error)
+        assert error in response.stderr
+        assert transition.read_text(encoding="utf-8") == original
 
 
 @pytest.mark.parametrize(("node", "facts", "expected"), [

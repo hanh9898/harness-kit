@@ -313,14 +313,34 @@ def test_detached_head_is_a_review_signal_not_a_deploy_verdict(tmp_path):
     assert evidenced_result.returncode == 0, evidenced_report
 
 
-def outcome(path, confirmation="confirm:batch@1", *, status="settled"):
+def scoped_library_request(question):
     return {
+        "question": question,
+        "consumer_ref": "consumer:docs-reviewer",
+        "scope_ref": "library-scope:docs",
+        "store_ref": "store:docs@1",
+        "target": "core",
+        "pin_ref": "catalog:docs@4",
+    }
+
+
+def scoped_library_read(question):
+    return dict(scoped_library_request(question), status="empty", evidence_ref=f"read:{question}@1")
+
+
+def outcome(path, confirmation="confirm:batch@1", *, status="settled"):
+    result = {
         "path": path,
         "status": status,
         "decision_ref": f"decision:{path}@1",
         "confirmation_ref": confirmation,
         "checkpoint_ref": f"checkpoint:{path}@1",
     }
+    if status == "settled":
+        question = f"What is reusable for {path}?"
+        result["library_requests"] = [scoped_library_request(question)]
+        result["library_reads"] = [scoped_library_read(question)]
+    return result
 
 
 def base_record():
@@ -363,6 +383,107 @@ def test_design_ready_accepts_branch_specific_confirmations(tmp_path):
     path, original = write_record(tmp_path, base_record())
     result = run(TRANSITION, path)
     assert result.returncode == 0, result.stderr
+    assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.parametrize(("case", "exit_code", "diagnostic"), [
+    ("empty", 0, ""),
+    ("matches", 0, ""),
+    ("omitted", 1, "missing scoped Library read evidence"),
+    ("no-lookup", 1, "missing scoped Library read evidence"),
+    ("no-request", 1, ".library_requests must record"),
+    ("duplicate-request", 1, "duplicates a scoped Library request"),
+    ("duplicate-result", 1, "duplicates a scoped Library result"),
+    ("wrong-bound-store", 1, "store_ref does not match the scoped Library request"),
+    ("wrong-bound-pin", 1, "pin_ref does not match the scoped Library request"),
+    ("no-pin", 1, "pin_ref"),
+    ("no-store", 1, "store_ref"),
+    ("no-result", 1, "evidence_ref"),
+    ("unavailable", 1, "Library-dependent"),
+    ("unconfigured", 1, "Library-dependent"),
+    ("unavailable-independent", 0, ""),
+    ("unconfigured-independent", 0, ""),
+    ("pack-unavailable", 1, "Library-dependent"),
+    ("pack-independent", 0, ""),
+    ("deferred-blocker", 0, ""),
+    ("current-reuse", 0, ""),
+    ("unverified-reuse", 1, "current_check_ref"),
+    ("self-proving-reuse", 1, "current_check_ref"),
+    ("stale-pin", 1, "pin_ref"),
+    ("foreign-store", 1, "store_ref"),
+    ("foreign-scope", 1, "scope_ref"),
+    ("foreign-consumer", 1, "consumer_ref"),
+    ("other-question", 1, "question"),
+    ("core-for-pack", 1, "target"),
+])
+def test_discovery_library_evidence(tmp_path, case, exit_code, diagnostic):
+    record = base_record()
+    branch = next(row for row in record["branch_outcomes"] if row["path"] == "Guidance & knowledge")
+    question = "Which reviewer guidance is reusable?"
+    request = scoped_library_request(question)
+    read = scoped_library_read(question)
+    branch["library_requests"] = [request]
+    branch["library_reads"] = [read]
+    if case == "matches":
+        read.update(status="matches", evidence_ref="read:effective-review-guide@1")
+    elif case == "omitted":
+        del branch["library_reads"]
+    elif case == "no-lookup":
+        branch["library_reads"].clear()
+    elif case == "no-request":
+        del branch["library_requests"]
+    elif case == "duplicate-request":
+        branch["library_requests"].append(dict(request))
+    elif case == "duplicate-result":
+        branch["library_reads"].append(dict(read, status="matches", evidence_ref="read:contradicts-empty@1"))
+    elif case in ("wrong-bound-store", "wrong-bound-pin"):
+        read["store_ref" if case == "wrong-bound-store" else "pin_ref"] = "different"
+    elif case in ("no-pin", "no-store", "no-result"):
+        del read[{"no-pin": "pin_ref", "no-store": "store_ref", "no-result": "evidence_ref"}[case]]
+    elif case.startswith(("unavailable", "unconfigured")):
+        status = case.split("-")[0]
+        read.update(status=status, evidence_ref=f"binding:{status}@1")
+        if status == "unconfigured":
+            del request["store_ref"]
+            del read["store_ref"]
+            del read["pin_ref"]
+        if case.endswith("-independent"):
+            read["independence_ref"] = "evidence:local-guidance-precedence@1"
+    elif case.startswith("pack-"):
+        pack_request = dict(
+            request, question="Is a reviewer verification method available?", target="method-pack",
+            pin_ref="pack-binding:review-methods@2",
+        )
+        branch["library_requests"].append(pack_request)
+        pack_read = dict(pack_request, status="unavailable", evidence_ref="pack:binding-blocked@1")
+        if case == "pack-independent":
+            pack_read["independence_ref"] = "evidence:local-guidance-precedence@1"
+        branch["library_reads"].append(pack_read)
+    elif case == "deferred-blocker":
+        branch.update(status="deferred", deferral_ref="deferral:guidance@1", revisit_ref="revisit:guidance@1")
+        read.update(status="unavailable", evidence_ref="binding:access-blocked@1")
+    elif case != "empty":
+        read["reuse"] = {"read": dict(read), "current_check_ref": "read:guidance-reopened@2"}
+        if case == "unverified-reuse":
+            del read["reuse"]["current_check_ref"]
+        elif case == "self-proving-reuse":
+            read["reuse"]["current_check_ref"] = read["evidence_ref"]
+        elif case != "current-reuse":
+            field = {
+                "stale-pin": "pin_ref", "foreign-store": "store_ref", "foreign-scope": "scope_ref",
+                "foreign-consumer": "consumer_ref", "other-question": "question", "core-for-pack": "target",
+            }[case]
+            read["reuse"]["read"][field] = "method-pack" if field == "target" else "different"
+
+    path, original = write_record(tmp_path, record)
+    result = run(TRANSITION, path)
+    print(f"{case}: exit {result.returncode}; {(result.stdout + result.stderr).strip()}")
+    assert result.returncode == exit_code
+    if diagnostic:
+        assert diagnostic in result.stderr
+        assert all(line.startswith("invalid transition: branch_outcomes[1]") for line in result.stderr.splitlines())
+    else:
+        assert "design-ready transition record is complete" in result.stdout
     assert path.read_text(encoding="utf-8") == original
 
 
