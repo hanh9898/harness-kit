@@ -132,6 +132,23 @@ def test_host_cli_and_fixture_pieces_are_discoverable(tmp_path, query, piece):
 
 
 @pytest.mark.parametrize("query", [
+    "instruction precedence",
+    "guidance precedence",
+])
+def test_instruction_precedence_piece_is_discoverable(tmp_path, query):
+    store = tmp_path / "library.sqlite3"
+    initialize_empty_store(store)
+    assert "instruction-precedence" in library_search(store, query)
+
+
+def test_instruction_precedence_requires_verified_authority():
+    detail = rows("legos.csv")["instruction-precedence"]["detail"]
+    assert "verify the effective instruction precedence" in detail
+    assert "report the authority as unknown" in detail
+    assert "instead of letting the model choose a winner" in detail
+
+
+@pytest.mark.parametrize("query", [
     "troubleshooting",
     "wrong source",
     "wrong project",
