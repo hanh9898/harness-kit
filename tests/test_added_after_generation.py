@@ -121,6 +121,11 @@ def test_reusable_resource_library_addition_keeps_existing_piece_discoverable(tm
     ("CLI flags", "kit-and-library-cli-contract"),
     ("kit CLI", "kit-and-library-cli-contract"),
     ("error recovery", "kit-and-library-cli-contract"),
+    ("grant-write", "kit-and-library-cli-contract"),
+    ("revoke-write", "kit-and-library-cli-contract"),
+    ("--write-grant", "kit-and-library-cli-contract"),
+    ("write grant", "kit-and-library-cli-contract"),
+    ("write guard", "kit-and-library-cli-contract"),
     ("library fixture", "workflow-quickstart-fixtures"),
     ("Evolve fixture", "workflow-quickstart-fixtures"),
     ("quickstart fixture", "workflow-quickstart-fixtures"),
@@ -129,6 +134,14 @@ def test_host_cli_and_fixture_pieces_are_discoverable(tmp_path, query, piece):
     store = tmp_path / "library.sqlite3"
     initialize_empty_store(store)
     assert piece in library_search(store, query)
+
+
+def test_cli_contract_covers_library_write_grant_commands():
+    detail = rows("legos.csv")["kit-and-library-cli-contract"]["detail"]
+    assert "Library write guard and its write grants" in detail
+    assert "`grant-write`" in detail
+    assert "`revoke-write`" in detail
+    assert "`--write-grant`" in detail
 
 
 @pytest.mark.parametrize("query", [
