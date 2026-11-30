@@ -98,7 +98,7 @@ is not a material change by itself.
 | Open at the card's revision | Leave the review card open. |
 | Open at a materially changed revision | Apply the [supersession rule](#keep-one-active-card-per-action) before treating the review as current. If the host owns the card or the route cannot guard it, leave the card unchanged and report the mismatch for manual reconciliation. |
 | Merged or closed | Close the matching review card idempotently, recording the observed state and evidence. |
-| Unavailable, stale, wrong target or unverifiable revision | Leave the card unchanged; mark reconciliation unverified. |
+| Unavailable, stale, wrong target, or open with an unverifiable revision | Leave the card unchanged; mark reconciliation unverified. |
 
 Require card-close authority. If the host owns PR card settlement, verify its
 result rather than issuing a second close. Do not settle separate approval or

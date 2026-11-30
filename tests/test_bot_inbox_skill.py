@@ -122,4 +122,4 @@ def test_pr_reconciliation_uses_live_state_and_leaves_unknowns_untouched():
     assert changed.startswith("Apply the [supersession rule](#keep-one-active-card-per-action)")
     assert "If the host owns the card or the route cannot guard it, leave the card unchanged" in changed
     assert rows["Merged or closed"].startswith("Close the matching review card idempotently")
-    assert rows["Unavailable, stale, wrong target or unverifiable revision"].startswith("Leave the card unchanged")
+    assert rows["Unavailable, stale, wrong target, or open with an unverifiable revision"].startswith("Leave the card unchanged")
