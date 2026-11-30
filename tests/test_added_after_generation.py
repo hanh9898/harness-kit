@@ -165,6 +165,7 @@ def test_durable_schedule_requires_evidence_before_schedule_recommendation():
     assert "cite the source showing whether it wakes a Bot" in detail
     assert "failure owner and stop path" in detail
     assert "hold conclusions that depend on unknowns" in detail
+    assert "During discovery, do not select a Bot or enable the schedule" in detail
     assert "Do not enable the schedule just to verify a proposal" in detail
 
 
