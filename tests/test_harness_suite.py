@@ -75,6 +75,7 @@ def test_state_discovery_requires_receiving_scope_proof_before_resume():
     assert "exact revision or effect identity" in text
     assert "Verify access in the receiving scope before calling a reference resumable." in text
     assert "authorized next actor, action, and trigger" in text
+    assert "mark it unknown" in text
     assert "mark the reference unverified" in text
     assert "hold the dependent resume step" in text
 
