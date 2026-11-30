@@ -84,6 +84,26 @@ click nor send authority grants the effect. Any acknowledgment needs its own
 send check on the approved route.
 Do not disclose the answer on another route.
 
+## Hand off work with an open ask
+
+When another session continues work with an open ask, use the
+[continuation handoff](../../../kit/PERSISTENCE.md#continuation-handoff).
+
+1. Pass references to the canonical card and its delivery records and any
+   reply records. Record the authoritative subject revision, exact requested
+   action, next authorized recipient, and next action that recipient is
+   authorized to take.
+2. Check that the next recipient can read every reference in the same Bot's
+   scope.
+3. Before acting, the recipient opens the referenced card and records without
+   changing them. The recipient verifies that the card is still active, the
+   card's subject revision still matches the live subject, and the delivery
+   and reply records belong to that card. If any check fails, the recipient
+   holds the dependent action.
+
+The handoff does not transfer authority, reopen a settled card, create a card,
+resend a delivery, or replay a reply.
+
 ## Reconcile PR review cards
 
 On a [verified automation wake](../../../kit/PERSISTENCE.md#automation-wake) or

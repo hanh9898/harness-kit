@@ -236,6 +236,7 @@ def test_entry_links_proposal_gate_before_its_procedure(entry):
     (ROUTES, WORK, "dispatch-and-integrate"),
     (INBOX, WORK, "tasks-board-and-inbox"),
     (INBOX, PERSISTENCE, "automation-wake"),
+    (INBOX, PERSISTENCE, "continuation-handoff"),
     (PROPOSAL, PERSISTENCE, "automation-wake"),
     (LIBRARY_READ, LIBRARY, "configured-store-reads"),
     (LIBRARY_READ, SETUP_RECORD, "scoped-library-read-evidence"),
