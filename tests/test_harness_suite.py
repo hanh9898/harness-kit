@@ -70,6 +70,16 @@ def test_handoff_distinguishes_effect_verification_and_blockers():
     assert "Do not claim `handoff` was invoked." in handoff
 
 
+def test_state_discovery_requires_receiving_scope_proof_before_resume():
+    text = (DISCOVERY / "state-continuation-discovery/SKILL.md").read_text(encoding="utf-8")
+    assert "exact revision or effect identity" in text
+    assert "Verify access in the receiving scope before calling a reference resumable." in text
+    assert "authorized next actor, action, and trigger" in text
+    assert "mark it unknown" in text
+    assert "mark the reference unverified" in text
+    assert "hold the dependent resume step" in text
+
+
 def assert_package_local_links(path):
     for target in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
         if "://" in target or target.startswith("#") or "<" in target:
