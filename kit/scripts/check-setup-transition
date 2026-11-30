@@ -112,7 +112,7 @@ def validate_confirmations(record, errors):
             errors.append(f"{path}.covered_paths has unknown branch path(s): {', '.join(unknown)}")
         if len(set(covered)) != len(covered):
             errors.append(f"{path}.covered_paths has duplicate branch paths")
-        if not reference(ref):
+        if not isinstance(ref, str):
             continue
         if ref in by_ref:
             errors.append(f"{path}.ref duplicates another confirmation")
@@ -256,7 +256,7 @@ def validate_branch_outcomes(record, confirmations, errors):
             if not reference(outcome[field]):
                 errors.append(f"{path}.{field} must be a reference")
         confirmation_ref = outcome["confirmation_ref"]
-        if reference(confirmation_ref) and branch not in confirmations.get(confirmation_ref, set()):
+        if isinstance(confirmation_ref, str) and branch not in confirmations.get(confirmation_ref, set()):
             errors.append(
                 f"{path}: confirmation {confirmation_ref} does not cover exact branch {branch}"
             )
