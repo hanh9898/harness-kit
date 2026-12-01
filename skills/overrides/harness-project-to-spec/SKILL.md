@@ -14,7 +14,8 @@ Reuse a compatible spec. Otherwise draft the missing spec: problem, target
 behavior, design choices, protected scope and checks at agreed interfaces.
 Return material choices to the caller instead of changing the decision.
 
-Return the draft inline unless a separate grant allows storing it at the
-selected destination. Return the exact draft revision or reference and open
-questions. The caller owns spec approval (H5); do not approve, publish,
-invoke ticket drafting or apply changes.
+A reused or newly drafted spec is not approval. Return the exact spec revision,
+its reference if available, and any open questions. Return new drafts inline
+unless a separate grant allows storing them at the selected destination.
+The caller checks approval under Harness Implement's H5 gate. Do not approve,
+publish, invoke ticket drafting or apply changes.

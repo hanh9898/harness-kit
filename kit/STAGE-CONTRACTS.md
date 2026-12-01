@@ -45,8 +45,8 @@ Required: exactly one of `request` (original non-blank text) or `request_ref`
 (immutable original request); `scope_ref` (selected repo or workspace scope);
 `decision_ref` (decision ID, revision and basis);
 `acceptance` (one or more non-blank criteria);
-`dependency_refs`; `needed_route_refs` (evidence for only the still-needed
-drafting routes).
+`dependency_refs`; `needed_route_refs` (references for only the still-needed
+drafting routes, not authority to resolve or invoke them).
 
 Optional: `spec_ref` for a compatible spec and `ticket_ref` for an existing
 ticket to check. A `ticket_ref` is an object with `instance`, `namespace`,
@@ -59,9 +59,12 @@ Use the [preparation route choices](../skills/harness/harness-implement/ROUTES.m
 to identify confirmed gaps even when a ticket exists.
 
 `DesignReady` only marks the design ready to draft. If the spec is missing,
-resolve `to-spec` first. With a compatible and approved spec, resolve
-`to-tickets` only for confirmed gaps. Drafting routes get no publication or
-effect authority.
+Implement resolves `to-spec` first. A compatible spec or a new draft does not
+establish approval.
+If ticket drafting is needed, Implement must
+[verify current approval of the exact spec revision](../skills/harness/harness-implement/WORK.md#spec-approval-h5)
+before resolving or invoking `to-tickets` for confirmed gaps. Drafting routes
+get no publication or effect authority.
 
 ## Setup or Evolve → Implement: `publish`
 

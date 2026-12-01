@@ -361,6 +361,46 @@ def test_prose_states_the_boundary_at_the_gate(source, heading, policy):
     assert section and policy in " ".join(section[1].split()), f"{source}#{heading}: missing policy: {policy}"
 
 
+def test_prepare_contract_defers_ticket_route_resolution_until_h5():
+    prose, _ = split_markdown(read(STAGE_CONTRACTS))
+    prepare = prose.split("## Setup or Evolve → Implement: `prepare`\n", 1)[1].split("\n## ", 1)[0]
+    prepare = " ".join(prepare.split())
+    gate = (
+        "[verify current approval of the exact spec revision]"
+        "(../skills/harness/harness-implement/WORK.md#spec-approval-h5)"
+    )
+    before, found, after = prepare.partition(gate)
+    assert "`to-spec`" in before, "Draft a missing spec before checking approval"
+    assert (
+        found
+        and before.endswith("If ticket drafting is needed, Implement must ")
+        and after.startswith(" before resolving or invoking `to-tickets` for confirmed gaps.")
+        and prepare.count("`to-tickets`") == 1
+    ), "The prepare contract must put H5 before ticket route resolution"
+    require_link(STAGE_CONTRACTS, WORK, "spec-approval-h5")
+
+
+def test_evolve_prepare_handoff_leaves_drafting_route_resolution_to_implement():
+    prose, _ = split_markdown(read(WRITEBACK))
+    handoff = prose.split("## Hand off the current change\n", 1)[1].split("\n### ", 1)[0]
+    assert "Leave drafting route resolution to Implement." in " ".join(handoff.split()), (
+        "Evolve must hand off route references without resolving them"
+    )
+    assert "`to-tickets`" not in handoff
+    require_link(WRITEBACK, STAGE_CONTRACTS, "setup-or-evolve--implement-prepare")
+
+
+@pytest.mark.parametrize(("role", "gate", "action"), [
+    ("to-spec", "A reused or newly drafted spec is not approval.", "Return the exact spec revision"),
+    ("to-tickets", "Verify current approval of the exact spec revision", "Reuse compatible tickets."),
+])
+def test_prepare_overrides_keep_h5_separate_from_artifact_reuse(role, gate, action):
+    path = SKILLS / "overrides" / OVERRIDES[role] / "SKILL.md"
+    prose, _ = split_markdown(read(path))
+    prefix, found, _ = " ".join(prose.split()).partition(action)
+    assert found and gate in prefix, f"{path}: missing H5 boundary before {action}"
+
+
 @pytest.mark.parametrize("policy", [
     pytest.param(
         "For a material change, verify current approval by the decision owner for the "
