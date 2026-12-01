@@ -63,6 +63,24 @@ def test_prepare_handoff_does_not_infer_coverage_from_ticket_presence():
     assert "](../skills/harness/harness-implement/ROUTES.md#prepare-only-missing-artifacts)" in contract
 
 
+def test_prepare_rechecks_design_readiness_before_spec_drafting():
+    prepare = section(IMPLEMENT / "WORK.md", "Prepare")
+    leaf = (ROOT / "skills/overrides/harness-project-to-spec/SKILL.md").read_text(encoding="utf-8")
+    for text in (prepare, leaf):
+        source = " ".join(text.split()).casefold()
+        for required in (
+            "authoritative decision source",
+            "current confirmation by the decision owner",
+            "exact evolve delegation",
+            "covers reads and inline drafting",
+            "neither that grant",
+            "readiness evidence by itself",
+            "missing, unreadable, stale, or conflicting",
+        ):
+            assert required in source
+    assert prepare.index("Before resolving or invoking the spec drafting route") < prepare.index("Check existing artifacts")
+
+
 def test_route_readiness_is_not_granted_by_registration_or_preparation():
     readiness = section(IMPLEMENT / "ROUTES.md", "Route readiness")
     assert "all three distinct, unshadowed project bindings" in readiness
