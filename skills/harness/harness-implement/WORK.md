@@ -96,7 +96,20 @@ Use the live exact-effect grant: match principal, operation, target and scope, p
 
 ## Execution result
 
-Return a v1 [`result`](../../../kit/STAGE-CONTRACTS.md#implement--setup-or-evolve-result): assignment and target references, observed revision (expected if not known), effect or request ID, `Applied`, `Denied` or `Unknown`, receipt or authoritative history reference, separate verification and accessible evidence references, and the next step. For `Unknown`, a history reference can be where to reconcile, not proof of a receipt. If required evidence is missing, report the gap; do not invent a complete result.
+**Before send:** If a required check fails and no send occurred, return an
+in-session `Blocked` response to the caller, including when relaying a blocker
+from the override. Report the failed check, available evidence, that no send
+occurred, and who owns the next step. Stop dependent work without emitting a v1
+`result`; do not relabel the blocker as `Denied` or `Unknown`.
+
+**After send:** Return a v1 [`result`](../../../kit/STAGE-CONTRACTS.md#implement--setup-or-evolve-result):
+assignment and target references, observed revision (expected if not known),
+effect or request ID, `Applied`, `Denied` or `Unknown`, receipt or authoritative
+history reference, separate verification and accessible evidence references,
+and the next step. For `Unknown`, a history reference can be where to reconcile,
+not proof of a receipt. If required evidence is missing, report the gap and
+preserve the attempt checkpoint without emitting a v1 `result` or inventing a
+receipt or history reference.
 
 Verify Harness behavior and at-risk product behavior separately. Report applied state, verified behavior, activation and measured improvement separately; route product findings back without writing product issues. Setup or Evolve checks the assignment and acceptance before marking `Verified`, closes under separate authority and updates its own decision map.
 

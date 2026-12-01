@@ -31,7 +31,7 @@ grant or evidence exists.
 | 7. DesignReady | [DECISION-MAP](DECISION-MAP.md#check-designready-for-each-scope) | Validate the transition record before reporting readiness. | `check-setup-transition` exits 0. | Any branch decision, confirmation or checkpoint is missing. |
 | 8. Prepare | [RECORD-FORMAT](RECORD-FORMAT.md#current-stage-handoffs), [Implement WORK](../harness-implement/WORK.md#prepare) | Build and shape-check one `prepare`; invoke `harness-implement` by exact ID. | Draft refs, reused artifact refs or a named blocker. | The checker fails or drafting authority is unclear; missing H5 stops ticket drafting, not first spec drafting. |
 | 9. Publish | [Implement WORK](../harness-implement/WORK.md#publish-or-update) | Build and shape-check one `publish` only with the exact live grant. | Canonical Harness ticket readback or no write. | Target, split approval or publish grant is missing. |
-| 10. Execute | [Implement WORK](../harness-implement/WORK.md#dispatch-and-integrate) | The coordinator builds one `execute` at current `DispatchReady`. | A result handoff or `Unknown` checkpoint. | Claim, route, selection or effect authority is stale. |
+| 10. Execute | [Implement WORK](../harness-implement/WORK.md#dispatch-and-integrate) | The coordinator builds one `execute` at current `DispatchReady`. | A pre-send blocker, result handoff or `Unknown` checkpoint. | A required execution check fails. |
 | 11. Verify | [CHECKLIST](CHECKLIST.md), [DECISION-MAP](DECISION-MAP.md) | Reconcile result, acceptance evidence and close authority; validate the transition record. | `check-setup-transition` exits 0 before `Verified`. | Evidence is unreadable, result is not Applied or close authority is missing. |
 | 12. Continue | [PERSISTENCE](../../../kit/PERSISTENCE.md#continuation-handoff) | Hand off refs, live authority, evidence and next trigger. | Receiver-readable continuation. | A durable readable record does not exist. |
 
@@ -167,7 +167,10 @@ Apply only. Require separate authority for each effect.
    as fallback. When separately asked to change reusable material, call
    `harness-library` for the exact operation and store grant, via the same
    write gate. No raw CLI fallback if a skill is blocked.
-3. Receive `result` and reconcile the owning assignment, actual effects and
+3. If Implement returns an [in-session `Blocked` response](../harness-implement/WORK.md#execution-result),
+   hold dependent verification and route the failed check to the next-step
+   owner. Do not expect a v1 `result` for that effect.
+   For a post-send `result`, reconcile the owning assignment, actual effects and
    accessible evidence before marking `Verified`. Validate the `verified`
    transition record first. Close only passed work under separate authority
    and update the map through one writer. Check the

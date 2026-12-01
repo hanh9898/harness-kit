@@ -253,6 +253,22 @@ def test_callers_link_canonical_gate(source, destination, anchor):
     require_link(source, destination, anchor)
 
 
+@pytest.mark.parametrize(("receiver", "heading", "post_send"), [
+    (SETUP / "SKILL.md", "Phase B: implement and verify", "For a post-send `result`"),
+    (EVOLVE / "CHECK-STEP.md", "Receive an implementation result", "Accept [`result`]"),
+], ids=("setup", "evolve"))
+def test_pre_send_blocker_is_handled_before_verification(receiver, heading, post_send):
+    prose, _ = split_markdown(read(receiver))
+    _, section, body = prose.partition(f"\n## {heading}\n")
+    assert section
+    pre_send, result_path, _ = " ".join(body.split("\n## ", 1)[0].split()).partition(post_send)
+    assert "[in-session `Blocked` response](../harness-implement/WORK.md#execution-result)" in pre_send
+    assert result_path, f"{receiver}: missing post-send result path"
+    assert "hold dependent verification" in pre_send
+    assert "next-step owner" in pre_send and "Do not expect a v1 `result`" in pre_send
+    require_link(receiver, WORK, "execution-result")
+
+
 def skill_name(path):
     header = re.match(r"\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)", read(path), re.S)
     assert header, f"{path}: missing skill frontmatter"
